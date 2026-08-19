@@ -19,11 +19,26 @@ const REDIRECT_URI =
   `${Deno.env.get("SUPABASE_URL")}/functions/v1/meta-api/api/auth/meta/callback`;
 const OAUTH_SCOPE = "ads_read,ads_management,business_management,read_insights,pages_show_list";
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
+// Origem fechada por allow-list. Com "*", qualquer site na internet conseguia
+// falar com esta API pelo navegador do usuário.
+const ALLOWED_ORIGINS = new Set(
+  (Deno.env.get("ALLOWED_ORIGINS") ?? "https://adspro-web.vercel.app,http://localhost:5173")
+    .split(",").map((o) => o.trim()).filter(Boolean),
+);
+
+let cors: Record<string, string> = {
+  "Access-Control-Allow-Origin": WEB_URL,
+  "Vary": "Origin",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
 };
+
+function corsFor(origin: string | null): Record<string, string> {
+  return {
+    ...cors,
+    "Access-Control-Allow-Origin": origin && ALLOWED_ORIGINS.has(origin) ? origin : WEB_URL,
+  };
+}
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -39,13 +54,25 @@ function admin(): SupabaseClient {
 }
 
 // ─── Auth do usuário logado (JWT do Supabase) ───────────────────────────────
-async function getUserId(req: Request): Promise<string | null> {
+// Dono(s) desta instância interna. Só eles podem usar o token compartilhado de
+// system user; para qualquer outro usuário logado, ele simplesmente não existe.
+const OWNER_EMAILS = new Set(
+  (Deno.env.get("OWNER_EMAILS") ?? "seteotoni@gmail.com")
+    .split(",").map((e) => e.trim().toLowerCase()).filter(Boolean),
+);
+
+interface AuthUser { id: string; email: string; isOwner: boolean }
+
+async function getUser(req: Request): Promise<AuthUser | null> {
   const auth = req.headers.get("Authorization") ?? "";
   const jwt = auth.replace(/^Bearer\s+/i, "");
   if (!jwt) return null;
   try {
     const { data } = await admin().auth.getUser(jwt);
-    return data.user?.id ?? null;
+    const u = data.user;
+    if (!u?.id) return null;
+    const email = (u.email ?? "").toLowerCase();
+    return { id: u.id, email, isOwner: OWNER_EMAILS.has(email) };
   } catch {
     return null;
   }
@@ -63,16 +90,16 @@ async function getSharedToken(): Promise<string | null> {
   return await getConfig("meta_access_token");
 }
 
-async function getUserToken(userId: string | null): Promise<string | null> {
-  if (userId) {
-    const { data } = await admin()
-      .from("adspro_user_meta")
-      .select("access_token")
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (data?.access_token) return data.access_token;
-  }
-  return await getSharedToken();
+async function getUserToken(user: AuthUser): Promise<string | null> {
+  const { data } = await admin()
+    .from("adspro_user_meta")
+    .select("access_token")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (data?.access_token) return data.access_token;
+  // Antes, QUALQUER chamada sem OAuth próprio caía aqui — inclusive anônima —
+  // e recebia o token de system user do dono.
+  return user.isOwner ? await getSharedToken() : null;
 }
 
 // Mapa conta→token (config meta_account_tokens, JSON). Algumas contas só são
@@ -83,9 +110,10 @@ async function getAccountTokens(): Promise<Record<string, string>> {
   try { return JSON.parse(raw) as Record<string, string>; } catch { return {}; }
 }
 
-async function tokenForAccount(accountId: string, fallback: string): Promise<string> {
+async function tokenForAccount(accountId: string, fallback: string, isOwner: boolean): Promise<string> {
   const id = accountId.replace(/^act_/, "");
-  if (!id) return fallback;
+  // O mapa é de tokens de system user do dono: ninguém mais pode alcançá-lo.
+  if (!id || !isOwner) return fallback;
   const map = await getAccountTokens();
   return map[id] || fallback;
 }
@@ -238,12 +266,13 @@ function mapAccount(a: Record<string, unknown>) {
 
 // Adiciona contas fixadas em config (meta_extra_accounts) que devem SEMPRE aparecer,
 // buscando cada uma diretamente. Se o token não tiver acesso, ignora silenciosamente.
-async function appendExtraAccounts(token: string, out: ReturnType<typeof mapAccount>[], seen: Set<string>) {
+async function appendExtraAccounts(token: string, out: ReturnType<typeof mapAccount>[], seen: Set<string>, isOwner: boolean) {
+  if (!isOwner) return;  // contas fixadas em config são da operação do dono
   const extras = (await getConfig("meta_extra_accounts")) || "";
   for (const raw of extras.split(",").map((x) => x.trim().replace(/^act_/, "")).filter(Boolean)) {
     if (seen.has(raw)) continue;
     try {
-      const t = await tokenForAccount(raw, token);
+      const t = await tokenForAccount(raw, token, isOwner);
       const a = await graph<Record<string, unknown>>(`act_${raw}`, { fields: ACCOUNT_FIELDS }, t);
       const acc = mapAccount(a);
       seen.add(acc.id);
@@ -255,7 +284,7 @@ async function appendExtraAccounts(token: string, out: ReturnType<typeof mapAcco
 // Lista contas: tenta me/adaccounts (token de usuário → traz TODAS); se falhar
 // (token de página), agrega owned_ad_accounts + client_ad_accounts dos businesses configurados.
 // Em ambos os casos, mescla as contas extras fixadas (meta_extra_accounts).
-async function listAccounts(token: string) {
+async function listAccounts(token: string, isOwner: boolean) {
   const seen = new Set<string>();
   const out: ReturnType<typeof mapAccount>[] = [];
 
@@ -267,7 +296,8 @@ async function listAccounts(token: string) {
     }
   } catch (_e) { /* token de página: cai no fallback abaixo */ }
 
-  if (out.length === 0) {
+  // O fallback por business é a configuração do BM do dono: só vale para ele.
+  if (out.length === 0 && isOwner) {
     const bizCsv = (await getConfig("meta_business_ids")) || "660046657198021";
     for (const biz of bizCsv.split(",").map((b) => b.trim()).filter(Boolean)) {
       for (const edge of ["owned_ad_accounts", "client_ad_accounts"]) {
@@ -282,7 +312,7 @@ async function listAccounts(token: string) {
     }
   }
 
-  await appendExtraAccounts(token, out, seen);
+  await appendExtraAccounts(token, out, seen, isOwner);
   return out;
 }
 
@@ -354,13 +384,22 @@ async function handleCallback(code: string, state: string): Promise<Response> {
 
 // ─── Handler ─────────────────────────────────────────────────────────────────
 Deno.serve(async (req: Request) => {
+  cors = corsFor(req.headers.get("origin"));
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
   const url = new URL(req.url);
   const i = url.pathname.indexOf("/api/");
   const route = i >= 0 ? url.pathname.slice(i) : url.pathname;
   const q = url.searchParams;
-  const accountId = (q.get("accountId") || "").replace(/^act_/, "");
+  // IDs da Graph são numéricos. Sem esta allow-list, um accountId como
+  // "1/../../v19.0/me/adaccounts" era normalizado por new URL() e virava outra
+  // chamada na Graph com o token do dono. Idem "1?fields=...".
+  const isGraphId = (v: string) => /^\d{5,25}$/.test(v);
+  const rawAccountId = (q.get("accountId") || "").replace(/^act_/, "");
+  if (rawAccountId && !isGraphId(rawAccountId)) {
+    return json({ error: "accountId inválido.", code: "INVALID_ID" }, 400);
+  }
+  const accountId = rawAccountId;
   const from = q.get("from") || q.get("from1") || "";
   const to = q.get("to") || q.get("to1") || "";
   const tr = () => JSON.stringify({ since: from, until: to });
@@ -375,29 +414,40 @@ Deno.serve(async (req: Request) => {
     return await handleCallback(code, state);
   }
 
-  const userId = await getUserId(req);
+  const user = await getUser(req);
+
+  // Default-deny. A função estava deployada com --no-verify-jwt, então qualquer
+  // request anônima chegava aqui e era atendida com o token do dono.
+  if (!user) {
+    if (route.includes("/auth/meta/status")) return json({ connected: false, connection: null });
+    return json({ error: "Não autenticado", code: "UNAUTHENTICATED" }, 401);
+  }
+  const userId = user.id;
 
   try {
     // ── Gerar URL de OAuth (precisa do usuário logado) ──
     if (route.includes("/auth/meta/url")) {
-      if (!userId) return json({ error: "Não autenticado" }, 401);
       if (!(await getAppSecret())) return json({ error: "OAuth não configurado (falta META_APP_SECRET)." }, 500);
       return json({ url: await buildOAuthUrl(userId) });
     }
 
     // ── Desconectar ──
     if (route.includes("/auth/meta") && req.method === "DELETE") {
-      if (userId) await admin().from("adspro_user_meta").delete().eq("user_id", userId);
+      await admin().from("adspro_user_meta").delete().eq("user_id", userId);
       return json({ success: true });
     }
 
-    const token = await getUserToken(userId);
+    const token = await getUserToken(user);
     if (!token) {
       if (route.includes("/auth/meta/status")) return json({ connected: false, connection: null });
-      return json({ data: [] });
+      // 200 + lista vazia fazia o dashboard parecer quebrado em vez de pedir conexão.
+      return json({
+        error: "Conecte sua conta do Facebook para ver seus dados.",
+        code: "META_DISCONNECTED",
+      }, 401);
     }
-    // Token específico da conta selecionada (system user etc.), se houver.
-    const acctToken = accountId ? await tokenForAccount(accountId, token) : token;
+    // Token específico da conta selecionada (system user do dono), se houver.
+    const acctToken = accountId ? await tokenForAccount(accountId, token, user.isOwner) : token;
 
     // ── Status da conexão ──
     if (route.includes("/auth/meta/status")) {
@@ -418,6 +468,11 @@ Deno.serve(async (req: Request) => {
 
     // ── Escrita: ativar/pausar campanha, conjunto ou anúncio ──
     if (route.includes("/api/entity/status")) {
+      // Só POST. Em GET, um <img src="...&status=PAUSED"> num e-mail ou o
+      // preview de link do WhatsApp pausava campanha sozinho.
+      if (req.method !== "POST") {
+        return json({ error: "Método não permitido.", code: "METHOD_NOT_ALLOWED" }, 405);
+      }
       const bodyText = await req.text();
       let id = q.get("id") || "";
       let status = (q.get("status") || "").toUpperCase();
@@ -430,17 +485,22 @@ Deno.serve(async (req: Request) => {
           if (b.accountId) acct = String(b.accountId).replace(/^act_/, "");
         } catch { /* ignora */ }
       }
-      if (!id || (status !== "ACTIVE" && status !== "PAUSED")) {
+      // graphPost concatena o id na URL: sem esta allow-list, um id com "/" ou
+      // "?" transformava "mudar status" em qualquer escrita na Graph API.
+      if (!isGraphId(id) || (status !== "ACTIVE" && status !== "PAUSED")) {
         return json({ error: "Parâmetros inválidos (id, status ACTIVE|PAUSED)." }, 400);
       }
-      const writeToken = acct ? await tokenForAccount(acct, token) : token;
+      if (acct && !isGraphId(acct)) {
+        return json({ error: "accountId inválido.", code: "INVALID_ID" }, 400);
+      }
+      const writeToken = acct ? await tokenForAccount(acct, token, user.isOwner) : token;
       await graphPost(id, { status }, writeToken);
       return json({ success: true, id, status });
     }
 
     // ── Contas ──
     if (route.startsWith("/api/accounts") || route.startsWith("/api/meta/ad-accounts")) {
-      return json({ data: await listAccounts(token) });
+      return json({ data: await listAccounts(token, user.isOwner) });
     }
 
     // ── Última veiculação ──
@@ -451,11 +511,13 @@ Deno.serve(async (req: Request) => {
       const until = todayInTz();
       const since = shiftDays(until, -lookback);
       const ids = (q.get("accountIds") || accountId)
-        .split(",").map((s) => s.trim().replace(/^act_/, "")).filter(Boolean);
+        .split(",").map((s) => s.trim().replace(/^act_/, "")).filter(Boolean)
+        .filter(isGraphId)   // descarta IDs malformados antes de ir para a Graph
+        .slice(0, 30);       // cada id vira paginação completa: limita o amplificador
 
       const results = await Promise.all(ids.map(async (id) => {
         try {
-          const t = await tokenForAccount(id, token);
+          const t = await tokenForAccount(id, token, user.isOwner);
           const rows = await graphAll<Record<string, unknown>>(
             `act_${id}/insights`,
             {
@@ -521,7 +583,12 @@ Deno.serve(async (req: Request) => {
 
     // ── Demografia (breakdowns) ──
     if (route.startsWith("/api/insights/demographics")) {
+      // Allow-list: qualquer string ia direto como breakdown para a Graph API.
+      const BREAKDOWNS = new Set(["age", "gender", "age_gender", "region", "country"]);
       const bd = (q.get("breakdown") || "age").toLowerCase();
+      if (!BREAKDOWNS.has(bd)) {
+        return json({ error: "breakdown inválido.", code: "INVALID_BREAKDOWN" }, 400);
+      }
       const breakdowns = bd === "age_gender" ? "age,gender" : bd; // age | gender | age,gender | region | country
       const rows = await graphAll<Record<string, unknown>>(
         `act_${accountId}/insights`,
@@ -629,6 +696,9 @@ Deno.serve(async (req: Request) => {
     // ── Conjuntos ──
     if (route.startsWith("/api/adsets")) {
       const campaignId = q.get("campaignId");
+      if (campaignId && !isGraphId(campaignId)) {
+        return json({ error: "campaignId inválido.", code: "INVALID_ID" }, 400);
+      }
       const ep = campaignId ? `${campaignId}/adsets` : `act_${accountId}/adsets`;
       const raw = await graphAll<Record<string, unknown>>(
         ep,
@@ -653,6 +723,9 @@ Deno.serve(async (req: Request) => {
     // ── Anúncios ──
     if (route.startsWith("/api/ads")) {
       const adsetId = q.get("adsetId");
+      if (adsetId && !isGraphId(adsetId)) {
+        return json({ error: "adsetId inválido.", code: "INVALID_ID" }, 400);
+      }
       const ep = adsetId ? `${adsetId}/ads` : `act_${accountId}/ads`;
       const raw = await graphAll<Record<string, unknown>>(
         ep,
@@ -679,8 +752,16 @@ Deno.serve(async (req: Request) => {
 
     return json({ data: [] });
   } catch (err) {
-    console.error("meta-api erro:", (err as Error).message);
+    // A mensagem da Meta expõe IDs de conta, nomes e a permissão que falta
+    // ("Requires business_management on ad account 1441..."), que é exatamente
+    // o mapa que um atacante usa. Detalhe fica no log; sai só a referência.
+    // E erro deixa de responder 200, que fazia monitoramento ver sucesso.
+    const ref = crypto.randomUUID().slice(0, 8);
+    console.error(`meta-api erro [${ref}]:`, (err as Error).message);
     if (route.includes("/auth/meta/status")) return json({ connected: false, connection: null });
-    return json({ data: [], error: (err as Error).message }, route.includes("/api/entity/status") ? 400 : 200);
+    return json(
+      { error: "Erro ao consultar a Meta. Tente novamente.", code: "UPSTREAM_ERROR", ref },
+      route.includes("/api/entity/status") ? 400 : 502,
+    );
   }
 });
