@@ -14,7 +14,12 @@ Deno.test("imagem: prefere a original à miniatura", () => {
 
 Deno.test("carrossel e criativo vazio", () => {
   assertEquals(midiaDoCriativo({ object_story_spec: { link_data: { child_attachments: [{}, {}] } } }).tipo, "carrossel");
-  assertEquals(midiaDoCriativo(undefined), { tipo: "imagem", videoId: null, imageHash: null, imageUrl: null });
+  assertEquals(midiaDoCriativo(undefined), { tipo: "imagem", videoId: null, imageHash: null, imageUrl: null, instagramId: null, pageId: null });
+});
+
+Deno.test("página: sai do criativo ou da publicação", () => {
+  assertEquals(midiaDoCriativo({ object_story_spec: { page_id: "9" } }).pageId, "9");
+  assertEquals(midiaDoCriativo({ effective_object_story_id: "9_1" }).pageId, "9");
 });
 
 Deno.test("prévia: aceita só endereço https da Meta", () => {

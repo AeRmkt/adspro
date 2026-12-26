@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useQuery } from '@tanstack/react-query'
 import { ExternalLink, X } from 'lucide-react'
@@ -31,10 +31,6 @@ function Criativo({ ad }: { ad: Ad }) {
   const [modo, setModo] = useState<'midia' | 'meta'>('midia')
   const [falhou, setFalhou] = useState(false)
 
-  // Vídeo que a Meta não libera e carrossel só aparecem completos na prévia dela.
-  const soNaMeta = !!data?.previaUrl && (data.tipo === 'carrossel' || (data.tipo === 'video' && !data.videoUrl) || (!data.videoUrl && !data.imageUrl))
-  useEffect(() => { if (soNaMeta) setModo('meta') }, [soNaMeta])
-
   if (isLoading) return <Skeleton className="h-[420px] w-full rounded-xl" />
 
   const imagem = data?.imageUrl ?? ad.creative?.thumbnailUrl
@@ -47,8 +43,11 @@ function Criativo({ ad }: { ad: Ad }) {
           options={[{ key: 'midia', label: rotulo }, { key: 'meta', label: 'Como aparece no feed' }]} />
       )}
       {modo === 'meta' && data?.previaUrl ? (
-        <iframe src={data.previaUrl} title={`Prévia de ${ad.name}`} loading="lazy" allow="autoplay; encrypted-media; fullscreen"
-          className="h-[560px] w-full rounded-xl border border-border bg-white" />
+        <div className="space-y-2">
+          <iframe src={data.previaUrl} title={`Prévia de ${ad.name}`} loading="lazy" allow="autoplay; encrypted-media; fullscreen"
+            className="h-[560px] w-full rounded-xl border border-border bg-white" />
+          <p className="text-xs text-muted-foreground">Quem mostra esta versão é a Meta. Se aparecer erro, entre no Facebook com um perfil que tenha acesso à conta e abra de novo.</p>
+        </div>
       ) : data?.videoUrl && !falhou ? (
         <div className={quadro}>
           <video src={data.videoUrl} poster={imagem ?? undefined} controls playsInline preload="metadata"

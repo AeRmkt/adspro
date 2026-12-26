@@ -680,7 +680,7 @@ Deno.serve(async (req: Request) => {
       const adId = q.get("adId") ?? "";
       if (!isGraphId(adId)) return json({ error: "adId inválido.", code: "INVALID_ID" }, 400);
       const ad = await graph<{ creative?: unknown }>(adId, {
-        fields: "creative.thumbnail_width(720).thumbnail_height(720){image_url,image_hash,video_id,thumbnail_url,object_story_spec,asset_feed_spec}",
+        fields: "creative.thumbnail_width(720).thumbnail_height(720){image_url,image_hash,video_id,thumbnail_url,object_story_spec,asset_feed_spec,effective_instagram_media_id,effective_object_story_id}",
       }, acctToken);
       const midia = midiaDoCriativo(ad.creative);
 
@@ -692,14 +692,19 @@ Deno.serve(async (req: Request) => {
           return null;
         }
       };
-      type Video = { source?: string };
+      // Só com o token da conta a Meta omite o arquivo do vídeo, sem dar erro.
+      // Ele vem pela publicação do Instagram ou, na falta dela, com o token da página.
       const buscarVideo = async (id: string): Promise<string | null> => {
-        const direto = await tentar("video", graph<Video>(id, { fields: "source" }, acctToken));
-        if (direto?.source || !accountId) return direto?.source ?? null;
-        const daConta = await tentar("advideos", graph<{ data?: Video[] }>(`act_${accountId}/advideos`, {
-          fields: "source", filtering: JSON.stringify([{ field: "id", operator: "IN", value: [id] }]),
-        }, acctToken));
-        return daConta?.data?.[0]?.source ?? null;
+        if (midia.instagramId) {
+          const ig = await tentar("instagram", graph<{ media_type?: string; media_url?: string }>(
+            midia.instagramId, { fields: "media_type,media_url" }, acctToken));
+          if (ig?.media_type === "VIDEO" && ig.media_url) return ig.media_url;
+        }
+        const pagina = midia.pageId
+          ? await tentar("pagina", graph<{ access_token?: string }>(midia.pageId, { fields: "access_token" }, acctToken))
+          : null;
+        const video = await tentar("video", graph<{ source?: string }>(id, { fields: "source" }, pagina?.access_token ?? acctToken));
+        return video?.source ?? null;
       };
       const [videoUrl, imagens, previa] = await Promise.all([
         midia.videoId ? buscarVideo(midia.videoId) : null,

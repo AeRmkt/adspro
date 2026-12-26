@@ -11,6 +11,8 @@ export interface MidiaDoCriativo {
   videoId: string | null;
   imageHash: string | null;
   imageUrl: string | null;
+  instagramId: string | null;
+  pageId: string | null;
 }
 
 export function midiaDoCriativo(criativo: unknown): MidiaDoCriativo {
@@ -26,6 +28,8 @@ export function midiaDoCriativo(criativo: unknown): MidiaDoCriativo {
     videoId,
     imageHash: texto(c.image_hash) ?? texto(link.image_hash) ?? texto(video.image_hash) ?? texto(lista(feed.images)[0]?.hash),
     imageUrl: texto(c.image_url) ?? texto(video.image_url) ?? texto(link.picture) ?? texto(c.thumbnail_url),
+    instagramId: texto(c.effective_instagram_media_id),
+    pageId: texto(spec.page_id) ?? texto(c.effective_object_story_id)?.split("_")[0] ?? null,
   };
 }
 
