@@ -11,9 +11,9 @@ import { cn } from '../../lib/utils'
 import { computeInsights, type Severity } from '../../lib/insights'
 
 const STYLE: Record<Severity, { icon: React.ReactNode; ring: string; text: string; bg: string }> = {
-  critical: { icon: <AlertOctagon className="h-4 w-4" />, ring: 'ring-red-500/25', text: 'text-red-500', bg: 'bg-red-500/5' },
-  warning: { icon: <AlertTriangle className="h-4 w-4" />, ring: 'ring-amber-500/25', text: 'text-amber-500', bg: 'bg-amber-500/5' },
-  good: { icon: <CheckCircle2 className="h-4 w-4" />, ring: 'ring-emerald-500/25', text: 'text-emerald-500', bg: 'bg-emerald-500/5' },
+  critical: { icon: <AlertOctagon className="h-4 w-4" />, ring: 'ring-destructive/25', text: 'text-destructive', bg: 'bg-destructive/5' },
+  warning: { icon: <AlertTriangle className="h-4 w-4" />, ring: 'ring-warning/25', text: 'text-warning', bg: 'bg-warning/5' },
+  good: { icon: <CheckCircle2 className="h-4 w-4" />, ring: 'ring-success/25', text: 'text-success', bg: 'bg-success/5' },
   info: { icon: <Info className="h-4 w-4" />, ring: 'ring-sky-500/25', text: 'text-sky-500', bg: 'bg-sky-500/5' },
 }
 
@@ -38,7 +38,7 @@ export function AttentionPanel() {
   return (
     <MagicCard className="glass-card rounded-2xl h-full flex flex-col" spotlightColor="hsl(38 92% 50% / 0.10)">
       <div className="flex items-center gap-2 border-b border-border/50 px-5 py-4">
-        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/10 text-amber-500 ring-1 ring-amber-500/15">
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-warning/10 text-warning ring-1 ring-warning/15">
           <Sparkles className="h-4 w-4" />
         </span>
         <div>
@@ -52,7 +52,7 @@ export function AttentionPanel() {
           [...Array(4)].map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-xl" />)
         ) : insights.length === 0 ? (
           <div className="flex h-full min-h-[160px] flex-col items-center justify-center gap-2 p-6 text-center">
-            <CheckCircle2 className="h-8 w-8 text-emerald-500/60" />
+            <CheckCircle2 className="h-8 w-8 text-success/60" />
             <p className="text-sm text-muted-foreground">Tudo tranquilo por aqui. Sem alertas no período.</p>
           </div>
         ) : (

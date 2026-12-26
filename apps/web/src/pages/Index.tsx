@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/PageHeader'
 import { useState, useEffect, useMemo } from 'react'
 import { Plus, LayoutGrid } from 'lucide-react'
 import { DashboardFilters } from '../components/DashboardFilters'
@@ -126,29 +127,22 @@ export default function Index() {
     <div className="min-h-screen">
       <TrialBanner trialEndsAt={trialEndsAt} />
 
-      <div className="p-4 md:p-6 space-y-5 md:space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between flex-wrap gap-3 md:gap-4">
-          <div>
-            <h1 className="text-2xl font-bold gradient-text">Dashboard</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              Visão geral das suas campanhas Meta Ads
-            </p>
-          </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <DashboardFilters />
-            <CampaignSelector />
-            <MetricPicker />
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-2"
-              onClick={() => setShowConnectModal(true)}
-            >
-              <Plus className="h-4 w-4" />
-              Conectar Conta
-            </Button>
-          </div>
+      <div className="page">
+        <PageHeader title="Visão geral" description="Desempenho das suas campanhas na Meta">
+          <DashboardFilters />
+        </PageHeader>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <CampaignSelector />
+          <MetricPicker />
+          <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground" onClick={() => setShowOrganize(true)}>
+            <LayoutGrid className="h-4 w-4" />
+            Organizar seções
+          </Button>
+          <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground sm:ml-auto" onClick={() => setShowConnectModal(true)}>
+            <Plus className="h-4 w-4" />
+            Conectar conta
+          </Button>
         </div>
 
         {/* Métricas */}
@@ -172,7 +166,7 @@ export default function Index() {
                 <span className="text-primary font-medium">
                   {selectedCount === 1 ? '1 campanha selecionada' : `${selectedCount} campanhas selecionadas`}
                 </span>
-                <span className="text-muted-foreground">— métricas agregadas do período</span>
+                <span className="text-muted-foreground">Números somados do período</span>
               </div>
             )}
 
@@ -205,12 +199,6 @@ export default function Index() {
               })}
             </div>
 
-            <div className="flex justify-center pt-2">
-              <Button variant="outline" size="sm" className="gap-2" onClick={() => setShowOrganize(true)}>
-                <LayoutGrid className="h-4 w-4" />
-                Organizar seções
-              </Button>
-            </div>
           </>
         )}
       </div>

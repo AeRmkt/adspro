@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/PageHeader'
 import { useState, useEffect } from 'react'
 import { Instagram, RefreshCw, Loader2, Users, Eye, Globe, TrendingUp, BarChart3, Star, Trash2, Plus } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -113,20 +114,10 @@ export default function InstagramPage() {
   }))
 
   return (
-    <div className="space-y-6">
-      {/* ─── Banner gradiente ──────────────────────────────────────────── */}
-      <div
-        className="p-8 flex flex-col items-center justify-center gap-3 text-center"
-        style={{ background: 'linear-gradient(135deg, #833ab4 0%, #fd1d1d 50%, #fcb045 100%)' }}
-      >
-        <div className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
-          <Instagram className="h-8 w-8 text-white" />
-        </div>
-        <h1 className="text-2xl font-bold text-white">Instagram Business</h1>
-        <p className="text-sm text-white/80">Conecte e gerencie suas contas do Instagram Business</p>
-      </div>
+    <div className="page">
+      <PageHeader title="Instagram" description="Conecte e acompanhe suas contas do Instagram Business" />
 
-      <div className="px-6 space-y-6">
+      <div className="space-y-6">
         {/* ─── Contas do Instagram ──────────────────────────────────────── */}
         <section className="glass-card p-5 space-y-4">
           <div>
@@ -172,7 +163,7 @@ export default function InstagramPage() {
                   className={`border rounded-lg p-4 cursor-pointer transition-colors ${
                     selectedAccount?.id === acc.id
                       ? 'border-pink-500/50 bg-pink-500/5'
-                      : 'border-border/40 hover:border-pink-500/30'
+                      : 'border-border hover:border-pink-500/30'
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -259,7 +250,7 @@ export default function InstagramPage() {
             ) : insights ? (
               <>
                 <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-                  <MetricCard label="Impressões" value={insights.impressions} icon={<Eye className="h-4 w-4 text-blue-400" />} color="bg-blue-400/10" />
+                  <MetricCard label="Impressões" value={insights.impressions} icon={<Eye className="h-4 w-4 text-primary" />} color="bg-primary/10" />
                   <MetricCard label="Alcance" value={insights.reach} icon={<Users className="h-4 w-4 text-purple-400" />} color="bg-purple-400/10" />
                   <MetricCard label="Visitas ao Perfil" value={insights.profileViews} icon={<BarChart3 className="h-4 w-4 text-pink-400" />} color="bg-pink-400/10" />
                   <MetricCard label="Cliques no Site" value={insights.websiteClicks} icon={<Globe className="h-4 w-4 text-green-400" />} color="bg-green-400/10" />

@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/PageHeader'
 import { useState } from 'react'
 import {
   Building2, RefreshCw, Loader2, Trash2, ChevronRight,
@@ -61,18 +62,9 @@ export default function BusinessManagers() {
   const notConnected = !metaStatus?.connected
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="page">
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Building2 className="h-6 w-6 text-primary" />
-            Business Managers
-          </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Gerencie suas contas do Facebook Business Manager
-          </p>
-        </div>
+      <PageHeader title="Gerenciadores" description="Suas contas do Facebook Business Manager">
         <Button
           onClick={() => syncMutation.mutate()}
           disabled={syncMutation.isPending || notConnected}
@@ -83,7 +75,7 @@ export default function BusinessManagers() {
             : <RefreshCw className="h-4 w-4" />}
           Sincronizar BMs
         </Button>
-      </div>
+      </PageHeader>
 
       {/* Aviso sem conexão */}
       {notConnected && (
@@ -99,7 +91,7 @@ export default function BusinessManagers() {
       )}
 
       {/* Lista de BMs */}
-      <div className="glass-card divide-y divide-border/40">
+      <div className="glass-card divide-y divide-border">
         {isLoading ? (
           Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="p-4 flex items-center gap-4">

@@ -31,14 +31,14 @@ function StatusDot({ daysSince }: { daysSince: number | null }) {
   return (
     <span className="relative flex h-2.5 w-2.5 flex-shrink-0">
       {s === 'live' && (
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60" />
       )}
       <span
         className={cn(
           'relative inline-flex h-2.5 w-2.5 rounded-full',
-          s === 'live' && 'bg-emerald-500',
-          s === 'warn' && 'bg-amber-400',
-          s === 'dead' && 'bg-red-500'
+          s === 'live' && 'bg-success',
+          s === 'warn' && 'bg-warning',
+          s === 'dead' && 'bg-destructive'
         )}
       />
     </span>
@@ -63,7 +63,7 @@ function CampaignRow({ c }: { c: CampaignLastDelivery }) {
       <span
         className={cn(
           'text-xs tabular-nums w-32 text-right',
-          severity(c.daysSince) === 'dead' ? 'text-red-400' : 'text-muted-foreground'
+          severity(c.daysSince) === 'dead' ? 'text-destructive' : 'text-muted-foreground'
         )}
       >
         {sinceLabel(c.daysSince)}
@@ -91,10 +91,10 @@ function AccountRow({
 
   if (row.error) {
     return (
-      <div className="flex items-center gap-3 px-3 py-3 rounded-lg bg-amber-400/5 border border-amber-400/20">
-        <AlertTriangle className="h-4 w-4 text-amber-400 flex-shrink-0" />
+      <div className="flex items-center gap-3 px-3 py-3 rounded-lg bg-warning/5 border border-warning/20">
+        <AlertTriangle className="h-4 w-4 text-warning flex-shrink-0" />
         <span className="flex-1 truncate text-sm">{name}</span>
-        <span className="text-xs text-amber-400 truncate max-w-[50%]" title={row.error}>
+        <span className="text-xs text-warning truncate max-w-[50%]" title={row.error}>
           {row.error}
         </span>
       </div>
@@ -104,7 +104,7 @@ function AccountRow({
   if (minDays > 0 && campaigns.length === 0) return null
 
   return (
-    <div className="rounded-lg border border-border/40 overflow-hidden">
+    <div className="rounded-lg border border-border overflow-hidden">
       <button
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center gap-3 px-3 py-3 text-left hover:bg-accent/50 transition-colors"
@@ -124,7 +124,7 @@ function AccountRow({
         <span
           className={cn(
             'text-xs tabular-nums hidden sm:inline',
-            severity(row.daysSince) === 'dead' ? 'text-red-400' : 'text-muted-foreground'
+            severity(row.daysSince) === 'dead' ? 'text-destructive' : 'text-muted-foreground'
           )}
         >
           {sinceLabel(row.daysSince, row.lookbackDays)}
@@ -163,14 +163,14 @@ export function LastDeliveryCard({ accounts }: { accounts: AdAccount[] }) {
   )
 
   return (
-    <MagicCard className="glass-card rounded-xl p-5">
+    <MagicCard className="glass-card p-5">
       <div className="flex items-start justify-between gap-3 mb-4 flex-wrap">
         <div>
           <h2 className="text-sm font-semibold flex items-center gap-2">
             <Radio className="h-4 w-4 text-primary" /> Última veiculação
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Detecta conta ou campanha que parou de entregar — saldo zerado, rejeição ou pausa esquecida.
+            Detecta conta ou campanha que parou de entregar: saldo zerado, rejeição ou pausa esquecida.
           </p>
         </div>
         <Button
@@ -219,7 +219,7 @@ export function LastDeliveryCard({ accounts }: { accounts: AdAccount[] }) {
               </button>
             ))}
             {stopped > 0 && (
-              <span className="ml-auto self-center text-xs text-red-400">
+              <span className="ml-auto self-center text-xs text-destructive">
                 {stopped} conta{stopped === 1 ? '' : 's'} sem entregar há 3+ dias
               </span>
             )}

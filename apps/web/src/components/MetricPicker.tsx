@@ -31,9 +31,9 @@ export function MetricPicker() {
         <Popover.Content
           align="end"
           sideOffset={6}
-          className="z-50 w-[320px] glass-card border border-border/60 rounded-xl shadow-2xl p-0 animate-fade-in"
+          className="z-50 w-[320px] rounded-xl border border-border bg-popover shadow-xl p-0 animate-fade-in"
         >
-          <div className="flex items-center justify-between px-4 py-3 border-b border-border/40">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-border">
             <span className="text-sm font-semibold">Escolher métricas</span>
             <button
               onClick={() => setVisibleMetrics(DEFAULT_VISIBLE_METRICS)}
@@ -49,7 +49,7 @@ export function MetricPicker() {
               if (!items.length) return null
               return (
                 <div key={group} className="mb-2 last:mb-0">
-                  <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+                  <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
                     {group}
                   </div>
                   {items.map((m) => {
@@ -66,9 +66,7 @@ export function MetricPicker() {
                         )}>
                           {checked && <Check className="h-3 w-3 text-primary-foreground" strokeWidth={3} />}
                         </span>
-                        <span className={cn('flex items-center justify-center w-6 h-6 rounded-md bg-current/10', m.iconColor)}>
-                          <span className={m.iconColor}>{m.icon}</span>
-                        </span>
+                        <span className="text-muted-foreground">{m.icon}</span>
                         <span className="flex-1 truncate">{m.label}</span>
                       </button>
                     )

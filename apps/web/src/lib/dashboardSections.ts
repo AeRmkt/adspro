@@ -15,12 +15,12 @@ export interface DashboardSection {
 // "Contas de Anúncio" fica de fora de propósito: é renderizada acima do grid,
 // antes do estado vazio, então não teria como ser reordenada de verdade.
 export const DASHBOARD_SECTIONS: DashboardSection[] = [
-  { id: 'metrics', label: 'Métricas', span: 'full' },
-  { id: 'adsManager', label: 'Gerenciador de Anúncios', span: 'full' },
-  { id: 'spend', label: 'Gráfico de Investimento', span: 'half' },
-  { id: 'funnel', label: 'Funil de Conversão', span: 'half' },
-  { id: 'demographics', label: 'Dados Demográficos', span: 'half' },
-  { id: 'bestAds', label: 'Melhores Anúncios', span: 'half' },
+  { id: 'metrics', label: 'Desempenho', span: 'full' },
+  { id: 'adsManager', label: 'Gerenciador de anúncios', span: 'full' },
+  { id: 'spend', label: 'Investimento e receita por dia', span: 'half' },
+  { id: 'funnel', label: 'Funil de conversão', span: 'half' },
+  { id: 'demographics', label: 'Dados demográficos', span: 'half' },
+  { id: 'bestAds', label: 'Melhores anúncios', span: 'half' },
 ]
 
 export const DEFAULT_SECTION_ORDER = DASHBOARD_SECTIONS.map((s) => s.id)

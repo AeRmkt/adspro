@@ -5,6 +5,7 @@ import type {
   Campaign,
   AdSet,
   Ad,
+  AdPreview,
   MetricInsights,
   DailyInsight,
   DemographicRow,
@@ -171,6 +172,12 @@ export async function getAds(
   const params = new URLSearchParams({ accountId, from, to })
   if (adsetId) params.set('adsetId', adsetId)
   const res = await request<{ data: Ad[] }>(`/api/ads?${params}`)
+  return res.data
+}
+
+export async function getAdPreview(accountId: string, adId: string): Promise<AdPreview> {
+  const params = new URLSearchParams({ accountId, adId })
+  const res = await request<{ data: AdPreview }>(`/api/ad-preview?${params}`)
   return res.data
 }
 

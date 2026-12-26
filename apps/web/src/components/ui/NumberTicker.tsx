@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useInView, useMotionValue, useSpring } from 'framer-motion'
+import { animate, useReducedMotion } from 'framer-motion'
 
 interface NumberTickerProps {
   value: number
@@ -7,22 +7,24 @@ interface NumberTickerProps {
   className?: string
 }
 
-// Conta de 0 até o valor com animação de mola (estilo Magic UI).
+// Conta até o valor (estilo Magic UI). Em trocas, parte do número que já estava
+// na tela, e sempre termina no valor exato.
 export function NumberTicker({ value, format, className }: NumberTickerProps) {
   const ref = useRef<HTMLSpanElement>(null)
-  const motionValue = useMotionValue(0)
-  const spring = useSpring(motionValue, { damping: 32, stiffness: 90 })
-  const inView = useInView(ref, { once: true, margin: '0px' })
+  const atual = useRef(0)
+  const reduce = useReducedMotion()
 
   useEffect(() => {
-    if (inView) motionValue.set(value)
-  }, [inView, value, motionValue])
-
-  useEffect(() => {
-    return spring.on('change', (latest) => {
-      if (ref.current) ref.current.textContent = format(latest)
+    const escrever = (n: number) => {
+      atual.current = n
+      if (ref.current) ref.current.textContent = format(n)
+    }
+    if (reduce || atual.current === value) { escrever(value); return }
+    const c = animate(atual.current, value, {
+      duration: 0.7, ease: [0.16, 1, 0.3, 1], onUpdate: escrever, onComplete: () => escrever(value),
     })
-  }, [spring, format])
+    return () => c.stop()
+  }, [value, format, reduce])
 
-  return <span ref={ref} className={className}>{format(0)}</span>
+  return <span ref={ref} className={className} />
 }

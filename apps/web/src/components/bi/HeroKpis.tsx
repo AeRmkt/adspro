@@ -28,7 +28,7 @@ function DeltaChip({ delta, higherIsBetter, neutral }: { delta: number | null; h
   return (
     <span className={cn(
       'inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-semibold',
-      good == null ? 'bg-muted text-muted-foreground' : good ? 'bg-emerald-500/12 text-emerald-500' : 'bg-red-500/12 text-red-500',
+      good == null ? 'bg-muted text-muted-foreground' : good ? 'bg-success/12 text-success' : 'bg-destructive/12 text-destructive',
     )}>
       {up ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
       {up ? '+' : ''}{(delta * 100).toFixed(1)}%

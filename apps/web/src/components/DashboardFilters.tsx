@@ -1,10 +1,11 @@
 import { useState } from 'react'
+import * as Popover from '@radix-ui/react-popover'
 import { CalendarDays, ChevronDown, RefreshCw } from 'lucide-react'
 import { Button } from './ui/Button'
 import { Calendar } from './ui/Calendar'
 import { useDashboardStore } from '../store/dashboardStore'
-import { useAdAccounts } from '../hooks/useAdAccounts'
-import { useQueryClient } from '@tanstack/react-query'
+import { AccountPicker } from './AccountPicker'
+import { useIsFetching, useQueryClient } from '@tanstack/react-query'
 import { getDatePreset } from '@adspro/utils'
 import { fmtDate } from '../lib/format'
 
@@ -23,24 +24,16 @@ interface DashboardFiltersProps {
 }
 
 export function DashboardFilters({ onCompare }: DashboardFiltersProps) {
-  const { selectedAccountId, dateRange, datePreset, setSelectedAccount, setDateRange, setDatePreset } =
-    useDashboardStore()
-  const { data: accounts, isLoading } = useAdAccounts()
+  const { dateRange, datePreset, setDateRange, setDatePreset } = useDashboardStore()
   const queryClient = useQueryClient()
   const [showDateMenu, setShowDateMenu] = useState(false)
-  const [showAccountMenu, setShowAccountMenu] = useState(false)
-  const [isRefreshing, setIsRefreshing] = useState(false)
   const [showCustom, setShowCustom] = useState(false)
   const [customFrom, setCustomFrom] = useState(dateRange.from)
   const [customTo, setCustomTo] = useState(dateRange.to)
 
-  const selectedAccount = accounts?.find((a) => a.id === selectedAccountId)
-
-  const handleRefresh = async () => {
-    setIsRefreshing(true)
-    await queryClient.invalidateQueries()
-    setTimeout(() => setIsRefreshing(false), 1000)
-  }
+  // Os dados salvos aparecem na hora; aqui a pessoa vê que há versão nova chegando.
+  const isRefreshing = useIsFetching() > 0
+  const handleRefresh = () => queryClient.invalidateQueries()
 
   const handlePreset = (preset: typeof DATE_PRESETS[number]['value']) => {
     setDatePreset(preset)
@@ -58,85 +51,44 @@ export function DashboardFilters({ onCompare }: DashboardFiltersProps) {
   }
 
   return (
-    <div className="flex items-center gap-3 flex-wrap">
+    <div className="flex items-center gap-2 flex-wrap">
       {/* Seletor de Conta */}
-      <div className="relative">
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-2"
-          onClick={() => setShowAccountMenu(!showAccountMenu)}
-        >
-          <span className="w-2 h-2 rounded-full bg-success flex-shrink-0" />
-          <span className="max-w-[160px] truncate">
-            {isLoading
-              ? 'Carregando...'
-              : selectedAccount?.accountName || 'Selecionar conta'}
-          </span>
-          <ChevronDown className="h-3.5 w-3.5 opacity-50" />
-        </Button>
-
-        {showAccountMenu && (
-          <div className="absolute top-full mt-1 left-0 z-50 glass-card border border-border/60 rounded-lg shadow-xl min-w-[220px] py-1">
-            {accounts?.map((account) => (
-              <button
-                key={account.id}
-                onClick={() => {
-                  setSelectedAccount(account.id)
-                  setShowAccountMenu(false)
-                }}
-                className={`w-full text-left px-3 py-2 text-sm hover:bg-accent transition-colors ${
-                  selectedAccountId === account.id ? 'text-primary' : 'text-foreground'
-                }`}
-              >
-                <div className="font-medium">{account.accountName}</div>
-                <div className="text-xs text-muted-foreground">ID: {account.metaAccountId}</div>
-              </button>
-            ))}
-            {!accounts?.length && (
-              <div className="px-3 py-2 text-sm text-muted-foreground">Nenhuma conta conectada</div>
-            )}
-          </div>
-        )}
-      </div>
+      <AccountPicker />
 
       {/* Seletor de Período */}
-      <div className="relative">
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-2"
-          onClick={() => { setShowDateMenu(!showDateMenu); setShowCustom(false) }}
-        >
+      <Popover.Root open={showDateMenu} onOpenChange={(v) => { setShowDateMenu(v); setShowCustom(false) }}>
+        <Popover.Trigger asChild>
+        <Button variant="outline" size="sm" className="gap-2">
           <CalendarDays className="h-3.5 w-3.5 opacity-70" />
-          <span>
-            {presetLabel && <span className="opacity-70 mr-1.5">{presetLabel}:</span>}
-            {fmtDate(dateRange.from)} — {fmtDate(dateRange.to)}
+          <span>{presetLabel ?? 'Período'}</span>
+          <span className="hidden tabular-nums text-muted-foreground sm:inline">
+            {dateRange.from === dateRange.to ? fmtDate(dateRange.from) : `${fmtDate(dateRange.from)} a ${fmtDate(dateRange.to)}`}
           </span>
           <ChevronDown className="h-3.5 w-3.5 opacity-50" />
         </Button>
-
-        {showDateMenu && (
-          <div className="absolute top-full mt-1 left-0 z-50 glass-card border border-border/60 rounded-lg shadow-xl min-w-[220px] py-1">
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content align="start" sideOffset={6} collisionPadding={12}
+            className="z-50 max-h-[var(--radix-popover-content-available-height)] min-w-[220px] overflow-y-auto rounded-lg border border-border bg-popover py-1 shadow-xl animate-fade-in">
             {DATE_PRESETS.map((preset) => (
               <button
                 key={preset.value}
                 onClick={() => handlePreset(preset.value)}
                 className={`w-full text-left px-3 py-2 text-sm hover:bg-accent transition-colors ${
-                  datePreset === preset.value ? 'text-primary' : 'text-foreground'
+                  datePreset === preset.value ? 'font-medium text-primary' : 'text-foreground'
                 }`}
               >
                 {preset.label}
               </button>
             ))}
-            <div className="border-t border-border/40 my-1" />
+            <div className="border-t border-border my-1" />
             <button
               onClick={() => { setCustomFrom(dateRange.from); setCustomTo(dateRange.to); setShowCustom(!showCustom) }}
               className={`w-full text-left px-3 py-2 text-sm hover:bg-accent transition-colors ${
-                datePreset === 'custom' ? 'text-primary' : 'text-foreground'
+                datePreset === 'custom' ? 'font-medium text-primary' : 'text-foreground'
               }`}
             >
-              Personalizado...
+              Escolher datas
             </button>
             {showCustom && (
               <div className="px-2 pb-3 pt-1 flex flex-col gap-2">
@@ -146,7 +98,7 @@ export function DashboardFilters({ onCompare }: DashboardFiltersProps) {
                   onSelect={({ from, to }) => { setCustomFrom(from); setCustomTo(to) }}
                 />
                 <div className="px-1 text-center text-xs text-muted-foreground">
-                  {fmtDate(customFrom)} — {fmtDate(customTo)}
+                  {fmtDate(customFrom)} a {fmtDate(customTo)}
                 </div>
                 <Button
                   size="sm"
@@ -158,9 +110,9 @@ export function DashboardFilters({ onCompare }: DashboardFiltersProps) {
                 </Button>
               </div>
             )}
-          </div>
-        )}
-      </div>
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
 
       {/* Botões de ação */}
       {onCompare && (
@@ -171,12 +123,14 @@ export function DashboardFilters({ onCompare }: DashboardFiltersProps) {
 
       <Button
         variant="ghost"
-        size="icon"
-        className="h-8 w-8"
+        size="sm"
+        className="gap-2 text-muted-foreground"
         onClick={handleRefresh}
+        disabled={isRefreshing}
         title="Atualizar dados"
       >
         <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+        <span aria-live="polite">{isRefreshing ? 'Atualizando' : 'Atualizar'}</span>
       </Button>
     </div>
   )

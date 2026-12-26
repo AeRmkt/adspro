@@ -7,13 +7,13 @@ import type { MetaAdAccount } from '@adspro/types'
 // Mapeamento de status conforme documentação Meta
 const ACCOUNT_STATUS_MAP: Record<number, { label: string; className: string }> = {
   1: { label: 'Ativo', className: 'bg-green-500/15 text-green-600 dark:text-green-400 border-green-500/30' },
-  2: { label: 'Desativado', className: 'bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/30' },
-  3: { label: 'Pendente', className: 'bg-yellow-500/15 text-yellow-600 dark:text-yellow-400 border-yellow-500/30' },
-  7: { label: 'Em revisão', className: 'bg-yellow-500/15 text-yellow-600 dark:text-yellow-400 border-yellow-500/30' },
-  8: { label: 'Aguardando', className: 'bg-yellow-500/15 text-yellow-600 dark:text-yellow-400 border-yellow-500/30' },
+  2: { label: 'Desativado', className: 'bg-destructive/15 text-destructive dark:text-destructive border-destructive/30' },
+  3: { label: 'Pendente', className: 'bg-warning/15 text-warning dark:text-warning border-warning/30' },
+  7: { label: 'Em revisão', className: 'bg-warning/15 text-warning dark:text-warning border-warning/30' },
+  8: { label: 'Aguardando', className: 'bg-warning/15 text-warning dark:text-warning border-warning/30' },
   9: { label: 'Em carência', className: 'bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30' },
   100: { label: 'Encerrando', className: 'bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30' },
-  101: { label: 'Encerrado', className: 'bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/30' },
+  101: { label: 'Encerrado', className: 'bg-destructive/15 text-destructive dark:text-destructive border-destructive/30' },
 }
 
 function statusBadge(status: number | null) {
@@ -48,7 +48,7 @@ function AccountCard({ account }: { account: MetaAdAccount }) {
       <div className="flex items-start justify-between gap-2 mb-3">
         <div className="min-w-0">
           <p className="font-medium text-sm truncate" title={account.accountName}>{account.accountName}</p>
-          <p className="text-xs text-muted-foreground font-mono mt-0.5">act_{account.metaAccountId}</p>
+          <p className="text-xs text-muted-foreground tabular-nums mt-0.5">act_{account.metaAccountId}</p>
         </div>
         {statusBadge(account.accountStatus)}
       </div>
@@ -63,7 +63,7 @@ function AccountCard({ account }: { account: MetaAdAccount }) {
         </div>
         {account.lastSyncAt && (
           <div className="flex items-center gap-1.5">
-            <span className="w-14 shrink-0">Sync</span>
+            <span className="w-14 shrink-0">Lida em</span>
             <span>{new Date(account.lastSyncAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span>
           </div>
         )}

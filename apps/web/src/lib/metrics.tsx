@@ -15,10 +15,12 @@ export interface MetricDef {
   iconColor: string
   tooltip: string
   higherIsBetter?: boolean
+  /** Subir ou cair não é bom nem ruim por si só. */
+  neutral?: boolean
 }
 
 export const METRIC_DEFS: MetricDef[] = [
-  { key: 'spend', label: 'Investimento', group: 'Resultado', format: fmtBRL, icon: <DollarSign className="h-4 w-4" />, iconColor: 'text-blue-400', tooltip: 'Total investido no período selecionado', higherIsBetter: false },
+  { key: 'spend', label: 'Investimento', group: 'Resultado', format: fmtBRL, icon: <DollarSign className="h-4 w-4" />, iconColor: 'text-blue-400', tooltip: 'Total investido no período selecionado', neutral: true },
   { key: 'results', label: 'Resultados', group: 'Resultado', format: fmtNumber, icon: <Target className="h-4 w-4" />, iconColor: 'text-emerald-500', tooltip: 'Total de resultados principais (baseado no objetivo da campanha)' },
   { key: 'costPerResult', label: 'Custo por Resultado', group: 'Custo', format: (v) => v ? fmtBRL(v) : 'N/A', icon: <DollarSign className="h-4 w-4" />, iconColor: 'text-red-500', tooltip: 'Custo médio por resultado principal', higherIsBetter: false },
   { key: 'leads', label: 'Leads', group: 'Resultado', format: fmtNumber, icon: <Mail className="h-4 w-4" />, iconColor: 'text-indigo-400', tooltip: 'Total de leads capturados pelos anúncios' },

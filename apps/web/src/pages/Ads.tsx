@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/PageHeader'
 import { useState } from 'react'
 import { Search } from 'lucide-react'
 import { useAds } from '../hooks/useAds'
@@ -17,14 +18,10 @@ export default function Ads() {
   const filtered = (ads || []).filter((a) => a.name.toLowerCase().includes(search.toLowerCase()))
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Anúncios</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Visualize o desempenho de cada anúncio</p>
-        </div>
+    <div className="page">
+      <PageHeader title="Anúncios" description="Desempenho de cada anúncio no período">
         <DashboardFilters />
-      </div>
+      </PageHeader>
 
       <div className="relative max-w-xs">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -32,9 +29,9 @@ export default function Ads() {
       </div>
 
       <div className="glass-card overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="data-table">
           <thead>
-            <tr className="border-b border-border/40">
+            <tr className="border-b border-border">
               <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground w-14">Thumb</th>
               <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">Anúncio</th>
               <th className="px-4 py-3 text-xs font-medium text-muted-foreground">Status</th>
@@ -48,18 +45,18 @@ export default function Ads() {
           </thead>
           <tbody>
             {isLoading ? Array.from({ length: 6 }).map((_, i) => (
-              <tr key={i} className="border-b border-border/20">
+              <tr key={i} className="border-b border-border">
                 {Array.from({ length: 9 }).map((_, j) => (
                   <td key={j} className="px-4 py-3"><Skeleton className="h-4 w-full" /></td>
                 ))}
               </tr>
             )) : filtered.map((ad) => (
-              <tr key={ad.id} className="border-b border-border/20 hover:bg-accent/30 transition-colors cursor-pointer" onClick={() => setSelectedAd(ad)}>
+              <tr key={ad.id} className="border-b border-border hover:bg-accent/30 transition-colors cursor-pointer" onClick={() => setSelectedAd(ad)}>
                 <td className="px-4 py-2">
                   {ad.creative?.thumbnailUrl ? (
-                    <img src={ad.creative.thumbnailUrl} alt="" className="w-10 h-10 rounded object-cover border border-border/40" />
+                    <img src={ad.creative.thumbnailUrl} alt="" className="w-10 h-10 rounded object-cover border border-border" />
                   ) : (
-                    <div className="w-10 h-10 rounded bg-muted/30 border border-border/40" />
+                    <div className="w-10 h-10 rounded bg-muted/30 border border-border" />
                   )}
                 </td>
                 <td className="px-4 py-2 font-medium max-w-[220px]">
@@ -76,7 +73,7 @@ export default function Ads() {
                 <td className="px-4 py-2 text-right">{fmtNumber(ad.insights?.clicks ?? 0)}</td>
                 <td className="px-4 py-2 text-right">{fmtPct(ad.insights?.ctr ?? 0)}</td>
                 <td className="px-4 py-2 text-right">{fmtNumber(ad.insights?.purchases ?? 0)}</td>
-                <td className="px-4 py-2 text-right text-emerald-400 font-medium">{fmtMultiplier(ad.insights?.roas ?? 0)}</td>
+                <td className="px-4 py-2 text-right text-success font-medium">{fmtMultiplier(ad.insights?.roas ?? 0)}</td>
               </tr>
             ))}
           </tbody>

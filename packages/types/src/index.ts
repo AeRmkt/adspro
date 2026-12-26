@@ -26,7 +26,17 @@ export interface AdAccount {
   amountSpent?: number | null
   spendCap?: number | null
   accountStatus?: number
+  /** Saldo pré-pago disponível de verdade (`balance` da Meta é valor a pagar). */
+  availableBalance?: number | null
+  /** true = estimado pelo limite de gastos. */
+  balanceApprox?: boolean
+  avgDailySpend?: number | null
+  daysLeft?: number | null
+  accountSituation?: AccountSituation
 }
+
+export type AccountSituation =
+  | 'zerado' | 'urgente' | 'atencao' | 'parada' | 'ok' | 'sem_uso' | 'indisponivel'
 
 // Linha de dados demográficos (breakdown age/gender)
 export interface DemographicRow {
@@ -94,6 +104,15 @@ export interface AdCreative {
   title: string | null
   body: string | null
   callToAction: string | null
+}
+
+/** Mídia de um anúncio, buscada só quando a prévia é aberta. */
+export interface AdPreview {
+  tipo: 'video' | 'imagem' | 'carrossel'
+  videoUrl: string | null
+  imageUrl: string | null
+  /** Página da Meta que mostra o anúncio como ele aparece no feed. */
+  previaUrl: string | null
 }
 
 // ─── Insights e Métricas ──────────────────────────────────────────────────────

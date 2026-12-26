@@ -1,5 +1,6 @@
 import type { Campaign, MetricInsights, AdAccount, DailyInsight } from '@adspro/types'
 import { fmtBRL, fmtPct, fmtMultiplier, fmtNumber } from './format'
+import { pedeRecarga, textoDuracao, textoSaldo } from './saldo'
 
 export type Severity = 'critical' | 'warning' | 'good' | 'info'
 
@@ -26,12 +27,15 @@ export function computeInsights({ campaigns, cur, prev, account }: Ctx): Insight
   const totalSpend = cur?.spend ?? 0
 
   // 1. Saldo baixo — risco operacional imediato
-  if (account?.balance != null && account.balance >= 0 && account.balance < 30) {
+  if (account && pedeRecarga(account)) {
+    const zerado = account.accountSituation === 'zerado'
     out.push({
       id: 'saldo',
       severity: 'critical',
-      title: 'Saldo da conta acabando',
-      detail: `Restam ${fmtBRL(account.balance)}. As campanhas podem pausar sozinhas — recarregue para não perder tração.`,
+      title: zerado ? 'Saldo da conta zerado' : 'Saldo da conta acabando',
+      detail: zerado
+        ? 'Os anúncios param sem recarga.'
+        : `Restam ${textoSaldo(account)}, ${textoDuracao(account)}. Recarregue para os anúncios não pararem.`,
     })
   }
 

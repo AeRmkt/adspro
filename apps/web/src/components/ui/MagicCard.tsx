@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { cn } from '../../lib/utils'
 
 interface MagicCardProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -6,31 +6,28 @@ interface MagicCardProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 // Card com brilho radial que segue o cursor (estilo Magic UI).
-export function MagicCard({ className, children, spotlightColor = 'hsl(var(--primary) / 0.12)', ...props }: MagicCardProps) {
+// A posição vai direto para o CSS: não redesenha o conteúdo a cada movimento.
+export function MagicCard({ className, children, spotlightColor = 'hsl(var(--primary) / 0.10)', ...props }: MagicCardProps) {
   const ref = useRef<HTMLDivElement>(null)
-  const [pos, setPos] = useState({ x: -300, y: -300 })
-  const [active, setActive] = useState(false)
-
   return (
     <div
       ref={ref}
       onMouseMove={(e) => {
-        const r = ref.current?.getBoundingClientRect()
-        if (r) setPos({ x: e.clientX - r.left, y: e.clientY - r.top })
+        const el = ref.current
+        if (!el) return
+        const r = el.getBoundingClientRect()
+        el.style.setProperty('--mx', `${e.clientX - r.left}px`)
+        el.style.setProperty('--my', `${e.clientY - r.top}px`)
       }}
-      onMouseEnter={() => setActive(true)}
-      onMouseLeave={() => setActive(false)}
-      className={cn('relative overflow-hidden', className)}
+      className={cn('group/magic relative overflow-hidden', className)}
       {...props}
     >
       <div
-        className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-300"
-        style={{
-          opacity: active ? 1 : 0,
-          background: `radial-gradient(240px circle at ${pos.x}px ${pos.y}px, ${spotlightColor}, transparent 65%)`,
-        }}
+        aria-hidden
+        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover/magic:opacity-100"
+        style={{ background: `radial-gradient(320px circle at var(--mx, 50%) var(--my, 0px), ${spotlightColor}, transparent 70%)` }}
       />
-      <div className="relative z-10">{children}</div>
+      <div className="relative">{children}</div>
     </div>
   )
 }

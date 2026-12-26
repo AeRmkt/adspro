@@ -67,10 +67,10 @@ export function CampaignSelector() {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute top-full mt-1 left-0 z-50 glass-card border border-border/60 rounded-lg shadow-xl min-w-[280px] max-h-80 flex flex-col">
+          <div className="absolute top-full mt-1 left-0 z-50 rounded-lg border border-border bg-popover shadow-xl min-w-[280px] max-h-80 flex flex-col">
             {/* Header */}
-            <div className="flex items-center justify-between px-3 py-2 border-b border-border/40">
-              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Filtrar campanhas</span>
+            <div className="flex items-center justify-between px-3 py-2 border-b border-border">
+              <span className="text-xs font-medium text-muted-foreground">Filtrar campanhas</span>
               {count > 0 && (
                 <button
                   onClick={clearAll}
@@ -82,7 +82,7 @@ export function CampaignSelector() {
             </div>
 
             {/* Selecionar todas */}
-            <label className="flex items-center gap-3 px-3 py-2 hover:bg-accent transition-colors cursor-pointer border-b border-border/20">
+            <label className="flex items-center gap-3 px-3 py-2 hover:bg-accent transition-colors cursor-pointer border-b border-border">
               <div className={`h-4 w-4 rounded border flex items-center justify-center flex-shrink-0 transition-colors ${
                 allSelected
                   ? 'bg-primary border-primary'

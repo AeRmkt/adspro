@@ -1,8 +1,10 @@
 // AdsPro — Edge Function que substitui a API (Railway) sem custo.
 // Lê o token Meta (por usuário via OAuth, ou o token compartilhado de config) e chama a Graph API.
 // Roteia os caminhos /api/* que o frontend consome, incluindo OAuth e escrita de status.
+import { midiaDoCriativo, urlDaPrevia } from "../_shared/criativo.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { diasRestantes, lerConfig, lerSaldo, listarContas, situacao } from "../_shared/contas.ts";
 
 const META = "https://graph.facebook.com/v19.0";
 const FB_DIALOG = "https://www.facebook.com/v19.0/dialog/oauth";
@@ -22,7 +24,7 @@ const OAUTH_SCOPE = "ads_read,ads_management,business_management,read_insights,p
 // Origem fechada por allow-list. Com "*", qualquer site na internet conseguia
 // falar com esta API pelo navegador do usuário.
 const ALLOWED_ORIGINS = new Set(
-  (Deno.env.get("ALLOWED_ORIGINS") ?? "https://adspro-web.vercel.app,http://localhost:5173")
+  (Deno.env.get("ALLOWED_ORIGINS") ?? "https://ads.7otoni.com.br,https://adspro-web.vercel.app,http://localhost:5173")
     .split(",").map((o) => o.trim()).filter(Boolean),
 );
 
@@ -147,9 +149,11 @@ async function graphAll<T>(endpoint: string, params: Record<string, string>, tok
   do {
     const p = { ...params };
     if (after) p["after"] = after;
-    const page = await graph<{ data: T[]; paging?: { cursors?: { after?: string } } }>(endpoint, p, token);
+    const page = await graph<{ data: T[]; paging?: { cursors?: { after?: string }; next?: string } }>(endpoint, p, token);
     out.push(...(page.data ?? []));
-    after = page.paging?.cursors?.after;
+    // cursors.after vem até na última página: sem olhar "next", toda consulta
+    // fazia uma chamada extra e vazia à Meta.
+    after = page.paging?.next ? page.paging.cursors?.after : undefined;
   } while (after);
   return out;
 }
@@ -239,81 +243,31 @@ function parseInsights(d: Record<string, unknown> | undefined) {
 const INSIGHT_FIELDS =
   "spend,impressions,clicks,reach,frequency,ctr,cpm,cpp,cpc,actions,action_values,cost_per_action_type,outbound_clicks,outbound_clicks_ctr";
 
-const ACCOUNT_FIELDS = "id,name,account_status,currency,timezone_name,balance,amount_spent,spend_cap";
-
-function mapAccount(a: Record<string, unknown>) {
-  const metaId = String(a.id).replace(/^act_/, "");
-  const now = new Date().toISOString();
-  const cents = (v: unknown) => (v == null ? null : num(v) / 100);
-  return {
-    id: metaId,
-    userId: "self",
-    metaAccountId: metaId,
-    accountName: (a.name as string) || metaId,
-    currency: (a.currency as string) || "BRL",
-    timezone: (a.timezone_name as string) || "America/Sao_Paulo",
-    accountStatus: (a.account_status as number) ?? 1,
-    balance: cents(a.balance),
-    amountSpent: cents(a.amount_spent),
-    spendCap: a.spend_cap != null && num(a.spend_cap) > 0 ? num(a.spend_cap) / 100 : null,
-    isActive: true,
-    isPrincipal: false,
-    source: "oauth",
-    connectedAt: now,
-    lastSyncAt: now,
-  };
-}
-
-// Adiciona contas fixadas em config (meta_extra_accounts) que devem SEMPRE aparecer,
-// buscando cada uma diretamente. Se o token não tiver acesso, ignora silenciosamente.
-async function appendExtraAccounts(token: string, out: ReturnType<typeof mapAccount>[], seen: Set<string>, isOwner: boolean) {
-  if (!isOwner) return;  // contas fixadas em config são da operação do dono
-  const extras = (await getConfig("meta_extra_accounts")) || "";
-  for (const raw of extras.split(",").map((x) => x.trim().replace(/^act_/, "")).filter(Boolean)) {
-    if (seen.has(raw)) continue;
-    try {
-      const t = await tokenForAccount(raw, token, isOwner);
-      const a = await graph<Record<string, unknown>>(`act_${raw}`, { fields: ACCOUNT_FIELDS }, t);
-      const acc = mapAccount(a);
-      seen.add(acc.id);
-      out.push(acc);
-    } catch (_e) { /* sem acesso a essa conta → ignora */ }
-  }
-}
-
-// Lista contas: tenta me/adaccounts (token de usuário → traz TODAS); se falhar
-// (token de página), agrega owned_ad_accounts + client_ad_accounts dos businesses configurados.
-// Em ambos os casos, mescla as contas extras fixadas (meta_extra_accounts).
+// Lista as contas e, em paralelo, lê saldo e ritmo de gasto de cada uma.
+// Conta que a Meta não deixa ler volta com accountSituation "indisponivel".
 async function listAccounts(token: string, isOwner: boolean) {
-  const seen = new Set<string>();
-  const out: ReturnType<typeof mapAccount>[] = [];
-
-  try {
-    const raw = await graphAll<Record<string, unknown>>("me/adaccounts", { fields: ACCOUNT_FIELDS, limit: "500" }, token);
-    for (const a of raw) {
-      const acc = mapAccount(a);
-      if (!seen.has(acc.id)) { seen.add(acc.id); out.push(acc); }
+  // Contas e tokens fixados em config são da operação do dono: só valem para ele.
+  const cfg = isOwner ? await lerConfig(admin()) : null;
+  const contas = await listarContas(token, cfg);
+  return await Promise.all(contas.map(async (c) => {
+    try {
+      const l = await lerSaldo(c.id, cfg?.tokensPorConta[c.id] || token);
+      return {
+        ...c,
+        availableBalance: l.saldo,
+        balanceApprox: l.aproximado,
+        avgDailySpend: l.mediaDia,
+        daysLeft: diasRestantes(l),
+        accountSituation: situacao(l),
+      };
+    } catch (err) {
+      console.error(`saldo ${c.id}:`, (err as Error).message);
+      return {
+        ...c, availableBalance: null, balanceApprox: false, avgDailySpend: null,
+        daysLeft: null, accountSituation: "indisponivel",
+      };
     }
-  } catch (_e) { /* token de página: cai no fallback abaixo */ }
-
-  // O fallback por business é a configuração do BM do dono: só vale para ele.
-  if (out.length === 0 && isOwner) {
-    const bizCsv = (await getConfig("meta_business_ids")) || "660046657198021";
-    for (const biz of bizCsv.split(",").map((b) => b.trim()).filter(Boolean)) {
-      for (const edge of ["owned_ad_accounts", "client_ad_accounts"]) {
-        try {
-          const raw = await graphAll<Record<string, unknown>>(`${biz}/${edge}`, { fields: ACCOUNT_FIELDS, limit: "500" }, token);
-          for (const a of raw) {
-            const acc = mapAccount(a);
-            if (!seen.has(acc.id)) { seen.add(acc.id); out.push(acc); }
-          }
-        } catch (_e) { /* ignora business sem acesso */ }
-      }
-    }
-  }
-
-  await appendExtraAccounts(token, out, seen, isOwner);
-  return out;
+  }));
 }
 
 // ─── OAuth ───────────────────────────────────────────────────────────────────
@@ -633,7 +587,8 @@ Deno.serve(async (req: Request) => {
         );
         return parseInsights(r.data?.[0]);
       };
-      return json({ data: { current: await fetchAgg(from, to), previous: await fetchAgg(from2, to2) } });
+      const [current, previous] = await Promise.all([fetchAgg(from, to), fetchAgg(from2, to2)]);
+      return json({ data: { current, previous } });
     }
 
     // ── Série diária ──
@@ -720,6 +675,51 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    // ── Prévia de um anúncio: imagem grande, vídeo e a versão da própria Meta ──
+    if (route.startsWith("/api/ad-preview")) {
+      const adId = q.get("adId") ?? "";
+      if (!isGraphId(adId)) return json({ error: "adId inválido.", code: "INVALID_ID" }, 400);
+      const ad = await graph<{ creative?: unknown }>(adId, {
+        fields: "creative.thumbnail_width(720).thumbnail_height(720){image_url,image_hash,video_id,thumbnail_url,object_story_spec,asset_feed_spec}",
+      }, acctToken);
+      const midia = midiaDoCriativo(ad.creative);
+
+      // Cada busca é opcional: a permissão varia por página, e a falta de uma
+      // não pode esconder as outras.
+      const tentar = async <T>(oque: string, p: Promise<T>): Promise<T | null> => {
+        try { return await p; } catch (e) {
+          console.warn(`ad-preview ${oque}:`, (e as Error).message);
+          return null;
+        }
+      };
+      type Video = { source?: string };
+      const buscarVideo = async (id: string): Promise<string | null> => {
+        const direto = await tentar("video", graph<Video>(id, { fields: "source" }, acctToken));
+        if (direto?.source || !accountId) return direto?.source ?? null;
+        const daConta = await tentar("advideos", graph<{ data?: Video[] }>(`act_${accountId}/advideos`, {
+          fields: "source", filtering: JSON.stringify([{ field: "id", operator: "IN", value: [id] }]),
+        }, acctToken));
+        return daConta?.data?.[0]?.source ?? null;
+      };
+      const [videoUrl, imagens, previa] = await Promise.all([
+        midia.videoId ? buscarVideo(midia.videoId) : null,
+        midia.imageHash && accountId
+          ? tentar("adimages", graph<{ data?: { url?: string }[] }>(`act_${accountId}/adimages`, {
+            fields: "url", hashes: JSON.stringify([midia.imageHash]),
+          }, acctToken))
+          : null,
+        tentar("previews", graph<{ data?: { body?: string }[] }>(`${adId}/previews`, { ad_format: "MOBILE_FEED_STANDARD" }, acctToken)),
+      ]);
+      return json({
+        data: {
+          tipo: midia.tipo,
+          videoUrl,
+          imageUrl: imagens?.data?.[0]?.url ?? midia.imageUrl,
+          previaUrl: urlDaPrevia(previa?.data?.[0]?.body),
+        },
+      });
+    }
+
     // ── Anúncios ──
     if (route.startsWith("/api/ads")) {
       const adsetId = q.get("adsetId");
@@ -729,7 +729,7 @@ Deno.serve(async (req: Request) => {
       const ep = adsetId ? `${adsetId}/ads` : `act_${accountId}/ads`;
       const raw = await graphAll<Record<string, unknown>>(
         ep,
-        { fields: `id,adset_id,name,status,effective_status,creative{thumbnail_url,title,body,call_to_action_type},insights.time_range(${tr()}){${INSIGHT_FIELDS}}`, limit: "200" },
+        { fields: `id,adset_id,name,status,effective_status,creative.thumbnail_width(200).thumbnail_height(200){thumbnail_url,title,body,call_to_action_type},insights.time_range(${tr()}){${INSIGHT_FIELDS}}`, limit: "200" },
         acctToken,
       );
       return json({

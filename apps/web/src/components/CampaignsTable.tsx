@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { Fragment, useState, useMemo } from 'react'
 import { ChevronDown, ChevronRight, Search, ArrowUpDown } from 'lucide-react'
 import { useCampaigns } from '../hooks/useCampaigns'
 import { useAdSets } from '../hooks/useAdSets'
@@ -34,7 +34,7 @@ const OBJECTIVE_LABELS: Record<string, string> = {
   OUTCOME_APP_PROMOTION: 'App',
 }
 function objectiveLabel(o?: string | null): string {
-  if (!o) return '—'
+  if (!o) return '-'
   return OBJECTIVE_LABELS[o] || o.replace(/^OUTCOME_/, '').replace(/_/g, ' ')
 }
 
@@ -55,7 +55,7 @@ function AdSetsRow({ campaignId }: { campaignId: string }) {
   if (isLoading) {
     return (
       <tr>
-        <td colSpan={14} className="px-6 py-3 bg-background/50">
+        <td colSpan={15} className="px-6 py-3 bg-background/50">
           <Skeleton className="h-8 w-full" />
         </td>
       </tr>
@@ -65,8 +65,8 @@ function AdSetsRow({ campaignId }: { campaignId: string }) {
   return (
     <>
       {(adsets || []).map((adset: AdSet) => (
-        <tr key={adset.id} className="border-b border-border/20 bg-background/30 hover:bg-accent/30 transition-colors">
-          <td className="px-6 py-2.5 pl-12">
+        <tr key={adset.id} className="border-b border-border bg-background/30 hover:bg-accent/30 transition-colors">
+          <td colSpan={2} className="px-4 py-2.5 pl-16">
             <div className="text-sm font-medium">{adset.name}</div>
             {adset.targeting && (
               <div className="text-xs text-muted-foreground mt-0.5">
@@ -83,7 +83,7 @@ function AdSetsRow({ campaignId }: { campaignId: string }) {
               {statusLabel(adset.status)}
             </Badge>
           </td>
-          <td className="px-4 py-2.5 text-sm text-right">{adset.dailyBudget ? fmtBRL(adset.dailyBudget) : '—'}</td>
+          <td className="px-4 py-2.5 text-sm text-right">{adset.dailyBudget ? fmtBRL(adset.dailyBudget) : '-'}</td>
           <td className="px-4 py-2.5 text-sm text-right">{fmtBRL(adset.insights?.spend ?? 0)}</td>
           <td className="px-4 py-2.5 text-sm text-right">{fmtNumber(adset.insights?.reach ?? 0)}</td>
           <td className="px-4 py-2.5 text-sm text-right">{fmtNumber(adset.insights?.impressions ?? 0)}</td>
@@ -92,7 +92,7 @@ function AdSetsRow({ campaignId }: { campaignId: string }) {
           <td className="px-4 py-2.5 text-sm text-right">{fmtBRL(adset.insights?.cpm ?? 0)}</td>
           <td className="px-4 py-2.5 text-sm text-right">{fmtBRL(adset.insights?.cpc ?? 0)}</td>
           <td className="px-4 py-2.5 text-sm text-right">{fmtNumber(adset.insights?.purchases ?? 0)}</td>
-          <td className="px-4 py-2.5 text-sm text-right">{adset.insights?.costPerPurchase ? fmtBRL(adset.insights.costPerPurchase) : '—'}</td>
+          <td className="px-4 py-2.5 text-sm text-right">{adset.insights?.costPerPurchase ? fmtBRL(adset.insights.costPerPurchase) : '-'}</td>
           <td className="px-4 py-2.5 text-sm text-right">{fmtMultiplier(adset.insights?.roas ?? 0)}</td>
           <td className="px-4 py-2.5 text-sm text-right">{fmtMultiplier(adset.insights?.frequency ?? 0, 1)}</td>
         </tr>
@@ -106,7 +106,7 @@ type SortKey = 'name' | 'spend' | 'reach' | 'impressions' | 'clicks' | 'ctr' | '
 export function CampaignsTable() {
   const { data: campaigns, isLoading } = useCampaigns()
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<string>('all')
+  const [statusFilter, setStatusFilter] = useState<string>('ACTIVE')
   const [objectiveFilter, setObjectiveFilter] = useState<string>('all')
   const [sortKey, setSortKey] = useState<SortKey>('spend')
   const [sortAsc, setSortAsc] = useState(false)
@@ -160,7 +160,7 @@ export function CampaignsTable() {
   const SortBtn = ({ col, label }: { col: SortKey; label: string }) => (
     <button
       onClick={() => toggleSort(col)}
-      className="flex items-center gap-1 hover:text-foreground transition-colors ml-auto"
+      className={`flex items-center gap-1 transition-colors hover:text-foreground ${col === 'name' ? '' : 'ml-auto'}`}
     >
       {label}
       <ArrowUpDown className={`h-3 w-3 ${sortKey === col ? 'text-primary' : 'opacity-40'}`} />
@@ -183,7 +183,7 @@ export function CampaignsTable() {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-10 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          className="field"
         >
           <option value="all">Todos os status</option>
           <option value="ACTIVE">Ativos</option>
@@ -193,7 +193,7 @@ export function CampaignsTable() {
         <select
           value={objectiveFilter}
           onChange={(e) => setObjectiveFilter(e.target.value)}
-          className="h-10 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          className="field"
         >
           <option value="all">Todos os objetivos</option>
           {objectives.map((o) => (
@@ -204,7 +204,7 @@ export function CampaignsTable() {
           <select
             value={sortKey}
             onChange={(e) => setSortKey(e.target.value as SortKey)}
-            className="h-10 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            className="field"
           >
             {SORT_OPTIONS.map((o) => (
               <option key={o.key} value={o.key}>Ordenar: {o.label}</option>
@@ -213,7 +213,7 @@ export function CampaignsTable() {
           <button
             onClick={() => setSortAsc((v) => !v)}
             title={sortAsc ? 'Crescente' : 'Decrescente'}
-            className="h-10 w-10 rounded-md border border-input bg-background flex items-center justify-center hover:bg-accent transition-colors"
+            className="h-9 w-9 rounded-md border border-input bg-card flex items-center justify-center hover:bg-accent transition-colors"
           >
             <ArrowUpDown className="h-4 w-4" />
           </button>
@@ -230,9 +230,9 @@ export function CampaignsTable() {
 
       {/* Tabela */}
       <div className="glass-card overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="data-table">
           <thead>
-            <tr className="border-b border-border/40">
+            <tr className="border-b border-border">
               <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground w-8" />
               <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">
                 <SortBtn col="name" label="Campanha" />
@@ -259,7 +259,7 @@ export function CampaignsTable() {
               <th className="px-4 py-3 text-right text-xs font-medium text-muted-foreground">
                 <SortBtn col="purchases" label="Compras" />
               </th>
-              <th className="px-4 py-3 text-right text-xs font-medium text-muted-foreground">CPP</th>
+              <th className="px-4 py-3 text-right text-xs font-medium text-muted-foreground">Custo por compra</th>
               <th className="px-4 py-3 text-right text-xs font-medium text-muted-foreground">
                 <SortBtn col="roas" label="ROAS" />
               </th>
@@ -269,7 +269,7 @@ export function CampaignsTable() {
           <tbody>
             {isLoading
               ? Array.from({ length: 5 }).map((_, i) => (
-                  <tr key={i} className="border-b border-border/20">
+                  <tr key={i} className="border-b border-border">
                     {Array.from({ length: 15 }).map((_, j) => (
                       <td key={j} className="px-4 py-3">
                         <Skeleton className="h-4 w-full" />
@@ -278,10 +278,9 @@ export function CampaignsTable() {
                   </tr>
                 ))
               : filtered.map((campaign) => (
-                  <>
+                  <Fragment key={campaign.id}>
                     <tr
-                      key={campaign.id}
-                      className="border-b border-border/20 hover:bg-accent/30 transition-colors cursor-pointer"
+                      className="border-b border-border hover:bg-accent/30 transition-colors cursor-pointer"
                       onClick={() => toggleRow(campaign.id)}
                     >
                       <td className="px-4 py-3">
@@ -289,7 +288,7 @@ export function CampaignsTable() {
                           ? <ChevronDown className="h-4 w-4 text-muted-foreground" />
                           : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
                       </td>
-                      <td className="px-4 py-3 max-w-[240px]">
+                      <td className="px-4 py-3 min-w-[220px] max-w-[320px]">
                         <div className="font-medium truncate">{campaign.name}</div>
                         {campaign.objective && (
                           <div className="text-xs text-muted-foreground mt-0.5">{objectiveLabel(campaign.objective)}</div>
@@ -300,7 +299,7 @@ export function CampaignsTable() {
                           {statusLabel(campaign.status)}
                         </Badge>
                       </td>
-                      <td className="px-4 py-3 text-right">{campaign.dailyBudget ? fmtBRL(campaign.dailyBudget) : '—'}</td>
+                      <td className="px-4 py-3 text-right">{campaign.dailyBudget ? fmtBRL(campaign.dailyBudget) : '-'}</td>
                       <td className="px-4 py-3 text-right font-medium">{fmtBRL(campaign.insights?.spend ?? 0)}</td>
                       <td className="px-4 py-3 text-right">{fmtNumber(campaign.insights?.reach ?? 0)}</td>
                       <td className="px-4 py-3 text-right">{fmtNumber(campaign.insights?.impressions ?? 0)}</td>
@@ -309,20 +308,25 @@ export function CampaignsTable() {
                       <td className="px-4 py-3 text-right">{fmtBRL(campaign.insights?.cpm ?? 0)}</td>
                       <td className="px-4 py-3 text-right">{fmtBRL(campaign.insights?.cpc ?? 0)}</td>
                       <td className="px-4 py-3 text-right">{fmtNumber(campaign.insights?.purchases ?? 0)}</td>
-                      <td className="px-4 py-3 text-right">{campaign.insights?.costPerPurchase ? fmtBRL(campaign.insights.costPerPurchase) : '—'}</td>
-                      <td className="px-4 py-3 text-right font-medium text-emerald-400">{fmtMultiplier(campaign.insights?.roas ?? 0)}</td>
+                      <td className="px-4 py-3 text-right">{campaign.insights?.costPerPurchase ? fmtBRL(campaign.insights.costPerPurchase) : '-'}</td>
+                      <td className="px-4 py-3 text-right font-medium ">{fmtMultiplier(campaign.insights?.roas ?? 0)}</td>
                       <td className="px-4 py-3 text-right">{fmtMultiplier(campaign.insights?.frequency ?? 0, 1)}</td>
                     </tr>
                     {expandedRows.has(campaign.id) && (
-                      <AdSetsRow key={`adsets-${campaign.id}`} campaignId={campaign.id} />
+                      <AdSetsRow campaignId={campaign.id} />
                     )}
-                  </>
+                  </Fragment>
                 ))}
           </tbody>
         </table>
         {!isLoading && filtered.length === 0 && (
           <div className="text-center py-12 text-muted-foreground">
-            Nenhuma campanha encontrada.
+            {statusFilter === 'ACTIVE' ? 'Nenhuma campanha ativa com esses filtros.' : 'Nenhuma campanha encontrada.'}
+            {statusFilter !== 'all' && (
+              <button onClick={() => setStatusFilter('all')} className="ml-1.5 font-medium text-primary hover:underline">
+                Ver todas
+              </button>
+            )}
           </div>
         )}
       </div>

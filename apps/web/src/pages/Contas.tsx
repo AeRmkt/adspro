@@ -1,5 +1,6 @@
+import { PageHeader } from '../components/PageHeader'
 import { useQuery } from '@tanstack/react-query'
-import { CreditCard, AlertCircle } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
 import { AdAccountsList } from '../components/AdAccountsList'
 import { getMetaStatus } from '../services/api'
 import { useAuth } from '../hooks/useAuth'
@@ -17,16 +18,8 @@ export default function Contas() {
   const isMetaConnected = !!metaStatus?.connected && !metaStatus?.connection?.tokenInvalid
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <CreditCard className="h-6 w-6 text-primary" />
-          Contas de Anúncio
-        </h1>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          Contas disponíveis na sua conta Meta Business
-        </p>
-      </div>
+    <div className="page">
+      <PageHeader title="Contas de anúncio" description="Contas disponíveis na sua Meta Business" />
 
       {/* Sem conexão o AdAccountsList não renderiza nada, então o aviso fica aqui. */}
       {!isLoading && !isMetaConnected && (

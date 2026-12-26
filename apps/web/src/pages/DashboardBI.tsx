@@ -21,14 +21,11 @@ export default function DashboardBI() {
   }, [accounts, selectedAccountId, setSelectedAccount])
 
   return (
-    <div className="p-4 md:p-6 space-y-5">
+    <div className="page">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-xl md:text-2xl font-bold">
-            <span className="gradient-text">Painel de Performance</span>
-            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary ring-1 ring-primary/20">BI</span>
-          </h1>
+          <h1 className="text-xl font-semibold tracking-[-0.02em] md:text-2xl">Painel de performance</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">Do diagnóstico à decisão — não só os números, mas o que fazer com eles.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

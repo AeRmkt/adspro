@@ -1,101 +1,48 @@
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend,
-} from 'recharts'
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useDailyInsights } from '../hooks/useDailyInsights'
-import { fmtBRL, fmtDate } from '../lib/format'
+import { AXIS, fmtDia, fmtEixo, GRID, TOOLTIP } from '../lib/chart'
+import { fmtBRL } from '../lib/format'
 import { Skeleton } from './ui/Skeleton'
 import { Card, CardHeader, CardTitle, CardContent } from './ui/Card'
 
+const SERIES = [
+  { key: 'Investimento', cor: 'hsl(var(--primary))' },
+  { key: 'Receita', cor: 'hsl(var(--success))' },
+]
+
 export function SpendChart() {
   const { data, isLoading } = useDailyInsights()
-
-  if (isLoading) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Investimento e Receita Diária</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Skeleton className="h-64 w-full" />
-        </CardContent>
-      </Card>
-    )
-  }
-
-  const chartData = (data || []).map((d) => ({
-    date: fmtDate(d.date),
-    Investimento: d.spend,
-    Receita: d.purchaseValue,
-    ROAS: d.roas,
-  }))
+  const linhas = (data ?? []).map((d) => ({ dia: fmtDia(d.date), Investimento: d.spend, Receita: d.purchaseValue }))
 
   return (
-    <Card>
+    <Card className="h-full">
       <CardHeader>
-        <CardTitle>Investimento e Receita Diária</CardTitle>
+        <CardTitle>Investimento e receita por dia</CardTitle>
+        <div className="flex gap-4 text-xs text-muted-foreground">
+          {SERIES.map((s) => (
+            <span key={s.key} className="flex items-center gap-1.5">
+              <span className="h-0.5 w-3 rounded-full" style={{ background: s.cor }} />{s.key}
+            </span>
+          ))}
+        </div>
       </CardHeader>
       <CardContent>
-        <ResponsiveContainer width="100%" height={260}>
-          <AreaChart data={chartData} margin={{ top: 5, right: 10, left: 10, bottom: 5 }}>
-            <defs>
-              <linearGradient id="gradSpend" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="hsl(221 83% 53%)" stopOpacity={0.3} />
-                <stop offset="95%" stopColor="hsl(221 83% 53%)" stopOpacity={0} />
-              </linearGradient>
-              <linearGradient id="gradRevenue" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="hsl(142 71% 45%)" stopOpacity={0.3} />
-                <stop offset="95%" stopColor="hsl(142 71% 45%)" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="hsl(217 19% 22%)" />
-            <XAxis
-              dataKey="date"
-              tick={{ fontSize: 11, fill: 'hsl(215 20% 55%)' }}
-              axisLine={false}
-              tickLine={false}
-            />
-            <YAxis
-              tickFormatter={(v) => fmtBRL(v).replace('R$\u00a0', 'R$')}
-              tick={{ fontSize: 11, fill: 'hsl(215 20% 55%)' }}
-              axisLine={false}
-              tickLine={false}
-              width={80}
-            />
-            <Tooltip
-              contentStyle={{
-                backgroundColor: 'hsl(215 25% 11%)',
-                border: '1px solid hsl(217 19% 22%)',
-                borderRadius: '8px',
-                fontSize: '12px',
-              }}
-              formatter={(value: number, name: string) => [fmtBRL(value), name]}
-            />
-            <Legend
-              wrapperStyle={{ fontSize: '12px', paddingTop: '16px' }}
-            />
-            <Area
-              type="monotone"
-              dataKey="Investimento"
-              stroke="hsl(221 83% 53%)"
-              fill="url(#gradSpend)"
-              strokeWidth={2}
-            />
-            <Area
-              type="monotone"
-              dataKey="Receita"
-              stroke="hsl(142 71% 45%)"
-              fill="url(#gradRevenue)"
-              strokeWidth={2}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
+        {isLoading ? <Skeleton className="h-60 w-full" /> : linhas.length < 2 ? (
+          <p className="flex h-60 items-center justify-center text-sm text-muted-foreground">{linhas.length ? 'Escolha um período maior que um dia para ver a evolução.' : 'Sem dados por dia neste período.'}</p>
+        ) : (
+          <ResponsiveContainer width="100%" height={240}>
+            <LineChart data={linhas} margin={{ top: 4, right: 8, left: -8, bottom: 0 }}>
+              <CartesianGrid {...GRID} />
+              <XAxis dataKey="dia" {...AXIS} minTickGap={36} dy={6} />
+              <YAxis {...AXIS} width={52} tickFormatter={fmtEixo} />
+              <Tooltip {...TOOLTIP} formatter={(v: number, nome: string) => [fmtBRL(v), nome]} />
+              {SERIES.map((s) => (
+                <Line key={s.key} type="monotone" dataKey={s.key} stroke={s.cor} strokeWidth={2} dot={false}
+                  activeDot={{ r: 4, strokeWidth: 0 }} animationDuration={400} />
+              ))}
+            </LineChart>
+          </ResponsiveContainer>
+        )}
       </CardContent>
     </Card>
   )

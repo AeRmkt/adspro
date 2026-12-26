@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/PageHeader'
 import { useState, useRef } from 'react'
 import { Building2, RefreshCw, Unlink, AlertTriangle, Plus, Trash2, Star, Search, CheckCircle, Loader2, Facebook } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -105,17 +106,14 @@ export default function Settings() {
   }
 
   return (
-    <div className="p-6 space-y-6 max-w-4xl">
-      <div>
-        <h1 className="text-2xl font-bold">Configurações</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">Gerencie suas conexões e contas de anúncio</p>
-      </div>
+    <div className="page max-w-4xl">
+      <PageHeader title="Configurações" description="Suas conexões e contas de anúncio" />
 
       {/* ─── Autenticação Meta Business ──────────────────────────────────── */}
       <section className="glass-card p-5 space-y-4">
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-full bg-blue-500/20 flex items-center justify-center">
-            <Facebook className="h-3.5 w-3.5 text-blue-400" />
+          <div className="shrink-0 w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center">
+            <Facebook className="h-3.5 w-3.5 text-primary" />
           </div>
           <div>
             <h2 className="font-semibold text-sm">Autenticação do Meta Business</h2>
@@ -127,10 +125,10 @@ export default function Settings() {
           <Skeleton className="h-20 rounded-lg" />
         ) : isConnected && connection ? (
           <>
-            <div className="border border-border/40 rounded-lg p-4 flex items-center justify-between gap-4">
+            <div className="border border-border rounded-lg p-4 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center">
-                  <Facebook className="h-5 w-5 text-blue-400" />
+                <div className="shrink-0 w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
+                  <Facebook className="h-5 w-5 text-primary" />
                 </div>
                 <div>
                   <p className="font-medium text-sm">Conta {connection.fbUserId}</p>
@@ -139,7 +137,7 @@ export default function Settings() {
                   </p>
                   <p className="text-xs text-muted-foreground">Conta: {connection.fbUserName}</p>
                   {isTokenNearExpiry && (
-                    <p className="text-xs text-yellow-400 mt-0.5">Problemas na conexão? Clique para reconectar</p>
+                    <p className="text-xs text-warning mt-0.5">Problemas na conexão? Clique para reconectar</p>
                   )}
                 </div>
               </div>
@@ -156,15 +154,15 @@ export default function Settings() {
             </div>
 
             {(connection.tokenInvalid || isTokenNearExpiry) && (
-              <div className="border border-yellow-500/30 bg-yellow-500/5 rounded-lg p-3 flex items-start gap-3">
-                <AlertTriangle className="h-4 w-4 text-yellow-400 flex-shrink-0 mt-0.5" />
+              <div className="border border-warning/30 bg-warning/5 rounded-lg p-3 flex items-start gap-3">
+                <AlertTriangle className="h-4 w-4 text-warning flex-shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <p className="text-sm font-medium text-yellow-400">Conexão pendente com o Meta</p>
+                  <p className="text-sm font-medium text-warning">Conexão pendente com o Meta</p>
                   <p className="text-xs text-muted-foreground">Problema na conexão. Reconecte sua conta.</p>
                 </div>
                 <Button
                   size="sm"
-                  className="gap-1.5 bg-yellow-500 hover:bg-yellow-600 text-black flex-shrink-0"
+                  className="gap-1.5 bg-warning hover:bg-warning text-black flex-shrink-0"
                   onClick={handleOAuth}
                   disabled={oauthLoading}
                 >
@@ -189,7 +187,7 @@ export default function Settings() {
       {/* ─── Business Manager ────────────────────────────────────────────── */}
       <section className="glass-card p-5 space-y-3">
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center">
+          <div className="shrink-0 w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center">
             <Building2 className="h-3.5 w-3.5 text-primary" />
           </div>
           <div>
@@ -200,7 +198,7 @@ export default function Settings() {
           </div>
         </div>
         <Button
-          className="gap-2 bg-[#1877F2] hover:bg-[#166FE5] text-white border-0"
+          className="gap-2"
           onClick={() => navigate('/gerenciadores')}
         >
           <Building2 className="h-4 w-4" />
@@ -219,7 +217,7 @@ export default function Settings() {
       {/* ─── Contas de Anúncios ──────────────────────────────────────────── */}
       <section ref={accountsSectionRef} className="glass-card p-5 space-y-4">
         <div className="flex items-center gap-2 mb-1">
-          <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center">
+          <div className="shrink-0 w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center">
             <CheckCircle className="h-3.5 w-3.5 text-primary" />
           </div>
           <div>
@@ -268,7 +266,7 @@ export default function Settings() {
               <div
                 key={account.id}
                 className={`border rounded-lg p-4 transition-colors ${
-                  account.isPrincipal ? 'border-primary/50 bg-primary/5' : 'border-border/40'
+                  account.isPrincipal ? 'border-primary/50 bg-primary/5' : 'border-border'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -334,7 +332,7 @@ export default function Settings() {
       </section>
 
       {/* Aviso de segurança */}
-      <section className="bg-muted/30 border border-border/40 rounded-lg p-4 flex gap-3">
+      <section className="bg-muted/30 border border-border rounded-lg p-4 flex gap-3">
         <AlertTriangle className="h-4 w-4 text-muted-foreground flex-shrink-0 mt-0.5" />
         <p className="text-xs text-muted-foreground">
           Seus Access Tokens Meta são criptografados com AES-256-GCM e nunca expostos ao frontend.

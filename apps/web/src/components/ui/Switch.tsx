@@ -25,14 +25,14 @@ export function Switch({ checked, onCheckedChange, loading, disabled, size = 'md
         onCheckedChange(!checked)
       }}
       className={cn(
-        'relative inline-flex flex-shrink-0 items-center rounded-full transition-colors duration-300 outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-not-allowed disabled:opacity-70',
+        'relative inline-flex flex-shrink-0 items-center rounded-full transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-70',
         sm ? 'h-[18px] w-8' : 'h-[22px] w-10',
-        checked ? 'bg-primary shadow-[0_0_12px_hsl(var(--primary)/0.5)]' : 'bg-muted-foreground/25'
+        checked ? 'bg-primary' : 'bg-muted-foreground/25'
       )}
     >
       <span
         className={cn(
-          'inline-flex items-center justify-center rounded-full bg-white shadow-md transition-transform duration-300 ease-out',
+          'inline-flex items-center justify-center rounded-full bg-white shadow transition-transform duration-200 ease-out',
           sm ? 'h-3.5 w-3.5' : 'h-[18px] w-[18px]',
           checked
             ? sm ? 'translate-x-[15px]' : 'translate-x-[19px]'

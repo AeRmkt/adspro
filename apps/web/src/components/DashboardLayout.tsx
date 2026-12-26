@@ -9,7 +9,7 @@ export function DashboardLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="flex h-dvh overflow-hidden bg-background">
       {/* Backdrop (mobile) */}
       {mobileOpen && (
         <div
@@ -22,7 +22,7 @@ export function DashboardLayout() {
 
       <div className="flex flex-1 flex-col overflow-hidden">
         {/* Barra superior (só mobile) */}
-        <header className="flex items-center gap-3 border-b border-border/40 bg-card px-4 py-3 lg:hidden">
+        <header className="flex items-center gap-3 border-b border-border bg-sidebar px-4 py-2.5 lg:hidden">
           <button
             onClick={() => setMobileOpen(true)}
             className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"

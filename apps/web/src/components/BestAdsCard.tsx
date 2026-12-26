@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Trophy, Image as ImageIcon } from 'lucide-react'
+import { Image as ImageIcon } from 'lucide-react'
+import { AdPreviewModal } from './AdPreviewModal'
 import { useAds } from '../hooks/useAds'
 import { Skeleton } from './ui/Skeleton'
 import { Badge } from './ui/Badge'
 import { MagicCard } from './ui/MagicCard'
-import { cn } from '../lib/utils'
+import { Segmented } from './ui/Segmented'
 import { fmtBRL, fmtNumber, fmtPct, fmtMultiplier } from '../lib/format'
 import type { Ad, MetricInsights } from '@adspro/types'
 
@@ -20,6 +21,8 @@ export function BestAdsCard() {
   const { data: ads, isLoading } = useAds() // sem adsetId → anúncios da conta inteira
   const [sort, setSort] = useState<SortKey>('results')
 
+  const [aberto, setAberto] = useState<Ad | null>(null)
+
   const fmt = TABS.find((t) => t.key === sort)!.fmt
   const top = (ads ?? [])
     .filter((a: Ad) => a.insights && (a.insights[sort] as number) > 0)
@@ -27,63 +30,50 @@ export function BestAdsCard() {
     .slice(0, 5)
 
   return (
-    <MagicCard className="glass-card rounded-xl">
-      <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-border/50 flex-wrap">
-        <h2 className="text-sm font-semibold flex items-center gap-2">
-          <Trophy className="h-4 w-4 text-yellow-400" /> Melhores Anúncios
-        </h2>
-        <div className="inline-flex rounded-lg bg-background/60 border border-border/50 p-0.5">
-          {TABS.map((t) => (
-            <button
-              key={t.key}
-              onClick={() => setSort(t.key)}
-              className={cn('px-2.5 py-1 text-xs font-medium rounded-md transition-colors',
-                sort === t.key ? 'bg-primary text-primary-foreground shadow' : 'text-muted-foreground hover:text-foreground')}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+    <MagicCard className="glass-card h-full">
+      <div className="flex items-center justify-between gap-2 px-5 py-4 flex-wrap">
+        <h2 className="text-sm font-semibold">Melhores anúncios</h2>
+        <Segmented label="Ordenar por" options={TABS} value={sort} onChange={setSort} />
       </div>
 
-      <div className="p-3 space-y-1.5">
+      <div className="space-y-0.5 px-3 pb-3">
         {isLoading ? (
           [...Array(5)].map((_, i) => <Skeleton key={i} className="h-14 w-full" />)
         ) : top.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-6">Sem anúncios com dados no período.</p>
         ) : (
           top.map((ad, i) => (
-            <div key={ad.id} className="flex items-center gap-3 rounded-lg p-2 hover:bg-accent/40 transition-colors">
-              <span className={cn('flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold',
-                i === 0 ? 'bg-yellow-400/20 text-yellow-400' : 'bg-muted-foreground/10 text-muted-foreground')}>
+            <button key={ad.id} type="button" onClick={() => setAberto(ad)} title="Ver o anúncio" className="flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors hover:bg-accent/60">
+              <span className="w-4 flex-shrink-0 text-center text-sm tabular-nums text-muted-foreground">
                 {i + 1}
               </span>
               {ad.creative?.thumbnailUrl ? (
                 <img src={ad.creative.thumbnailUrl} alt="" className="h-10 w-10 rounded-md object-cover flex-shrink-0 border border-border/50" />
               ) : (
-                <span className="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10 text-primary flex-shrink-0">
+                <span className="flex h-10 w-10 items-center justify-center rounded-md bg-muted text-muted-foreground flex-shrink-0">
                   <ImageIcon className="h-4 w-4" />
                 </span>
               )}
               <div className="flex-1 min-w-0">
                 <p className="truncate text-sm font-medium">{ad.name}</p>
                 <div className="flex items-center gap-2 mt-0.5">
-                  <Badge variant={ad.status === 'ACTIVE' ? 'success' : 'muted'} className="text-[10px]">
+                  <Badge variant={ad.status === 'ACTIVE' ? 'success' : 'muted'} >
                     {ad.status === 'ACTIVE' ? 'Ativo' : 'Pausado'}
                   </Badge>
                   <span className="text-[11px] text-muted-foreground tabular-nums">{fmtBRL(ad.insights!.spend)} gastos</span>
                 </div>
               </div>
               <div className="text-right flex-shrink-0">
-                <div className="text-sm font-bold tabular-nums">{fmt(ad.insights!)}</div>
-                <div className="text-[10px] uppercase tracking-wide text-muted-foreground/70">
+                <div className="text-sm font-semibold tabular-nums">{fmt(ad.insights!)}</div>
+                <div className="text-[11px] text-muted-foreground">
                   {TABS.find((t) => t.key === sort)!.label}
                 </div>
               </div>
-            </div>
+            </button>
           ))
         )}
       </div>
+      <AdPreviewModal ad={aberto} onClose={() => setAberto(null)} />
     </MagicCard>
   )
 }

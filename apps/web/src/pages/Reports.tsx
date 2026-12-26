@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/PageHeader'
 import { useState } from 'react'
 import { FileText, Download, Plus, Loader2, Clock, CheckCircle, AlertCircle, Trash2, RefreshCw } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -10,10 +11,10 @@ import { fmtDate } from '../lib/format'
 import { toast } from '../components/ui/useToast'
 
 const STATUS_ICON: Record<string, React.ReactNode> = {
-  pending: <Clock className="h-4 w-4 text-yellow-400" />,
-  processing: <Loader2 className="h-4 w-4 text-blue-400 animate-spin" />,
+  pending: <Clock className="h-4 w-4 text-warning" />,
+  processing: <Loader2 className="h-4 w-4 text-primary animate-spin" />,
   done: <CheckCircle className="h-4 w-4 text-green-400" />,
-  error: <AlertCircle className="h-4 w-4 text-red-400" />,
+  error: <AlertCircle className="h-4 w-4 text-destructive" />,
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -84,29 +85,16 @@ export default function Reports() {
   const pendingCount = reports?.filter(r => r.status === 'pending' || r.status === 'processing').length ?? 0
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="page">
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <FileText className="h-6 w-6 text-primary" />
-            Relatórios
-          </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Gere relatórios completos em PDF ou CSV
-            {pendingCount > 0 && (
-              <span className="ml-2 text-blue-400">
-                · {pendingCount} em processamento
-              </span>
-            )}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
+      <PageHeader
+        title="Relatórios"
+        description={`Gere relatórios em PDF ou CSV${pendingCount > 0 ? ` · ${pendingCount} em processamento` : ''}`}
+      >
           <select
             value={reportType}
             onChange={(e) => setReportType(e.target.value as 'pdf' | 'csv')}
-            className="h-10 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            className="field"
           >
             <option value="pdf">PDF</option>
             <option value="csv">CSV (Excel)</option>
@@ -129,18 +117,17 @@ export default function Reports() {
           >
             <RefreshCw className="h-4 w-4" />
           </Button>
-        </div>
-      </div>
+      </PageHeader>
 
       {!selectedAccountId && (
-        <div className="glass-card p-4 flex items-center gap-3 border border-yellow-500/30 bg-yellow-500/5">
-          <AlertCircle className="h-5 w-5 text-yellow-400 flex-shrink-0" />
+        <div className="glass-card p-4 flex items-center gap-3 border border-warning/30 bg-warning/5">
+          <AlertCircle className="h-5 w-5 text-warning flex-shrink-0" />
           <p className="text-sm">Selecione uma conta de anúncio no filtro acima para gerar relatórios.</p>
         </div>
       )}
 
       {/* Lista de relatórios */}
-      <div className="glass-card divide-y divide-border/40">
+      <div className="glass-card divide-y divide-border">
         {isLoading ? (
           Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="p-4 flex items-center gap-4">
@@ -166,9 +153,9 @@ export default function Reports() {
             >
               {/* Ícone */}
               <div className={`w-10 h-10 rounded-md flex items-center justify-center flex-shrink-0 ${
-                report.type === 'pdf' ? 'bg-red-500/10' : 'bg-green-500/10'
+                report.type === 'pdf' ? 'bg-destructive/10' : 'bg-green-500/10'
               }`}>
-                <FileText className={`h-5 w-5 ${report.type === 'pdf' ? 'text-red-400' : 'text-green-400'}`} />
+                <FileText className={`h-5 w-5 ${report.type === 'pdf' ? 'text-destructive' : 'text-green-400'}`} />
               </div>
 
               {/* Info */}
@@ -183,7 +170,7 @@ export default function Reports() {
                   {report.status === 'error' && (report as { errorMsg?: string }).errorMsg && (
                     <>
                       <span>·</span>
-                      <span className="text-red-400">{(report as { errorMsg?: string }).errorMsg}</span>
+                      <span className="text-destructive">{(report as { errorMsg?: string }).errorMsg}</span>
                     </>
                   )}
                 </div>
@@ -231,8 +218,8 @@ export default function Reports() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="glass-card p-4">
           <div className="flex items-center gap-2 mb-2">
-            <div className="w-6 h-6 bg-red-500/10 rounded flex items-center justify-center">
-              <FileText className="h-3.5 w-3.5 text-red-400" />
+            <div className="w-6 h-6 bg-destructive/10 rounded flex items-center justify-center">
+              <FileText className="h-3.5 w-3.5 text-destructive" />
             </div>
             <span className="font-medium text-sm">Relatório PDF</span>
           </div>

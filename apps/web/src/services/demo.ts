@@ -1,3 +1,4 @@
+import videoExemplo from '../assets/anuncio-exemplo.mp4'
 // MODO DEMO — preview no localhost sem login/backend. Ativado por VITE_DEMO=true.
 // Nao afeta producao: se VITE_DEMO != 'true', isDemo=false e nada disso roda.
 
@@ -15,12 +16,22 @@ const M = (o: Record<string, unknown> = {}) => ({
   costPerResult: null, ticketAverage: null, ...o,
 })
 
-const account = {
-  id: '1441341424027463', metaAccountId: '1441341424027463', accountName: 'Grupo 7Otoni',
+const conta = (id: string, accountName: string, o: Record<string, unknown>) => ({
+  id, metaAccountId: id, accountName,
   currency: 'BRL', timezone: 'America/Sao_Paulo', accountStatus: 1, isActive: true,
-  balance: 18.5, amountSpent: 312480, spendCap: null,
-  source: 'oauth', connectedAt: nowIso, lastSyncAt: nowIso,
-}
+  balance: 0, amountSpent: 312480, spendCap: null,
+  source: 'oauth', connectedAt: nowIso, lastSyncAt: nowIso, balanceApprox: false, ...o,
+})
+
+// Contas fictícias, uma por situação.
+const accounts = [
+  conta('100000000000001', 'Loja Exemplo', { availableBalance: 1840, avgDailySpend: 152, daysLeft: 12.1, accountSituation: 'ok' }),
+  conta('100000000000002', 'Clínica Modelo', { availableBalance: 0, avgDailySpend: 146.53, daysLeft: 0, accountSituation: 'zerado', amountSpent: 72354 }),
+  conta('100000000000003', 'Restaurante Teste', { availableBalance: 62.2, avgDailySpend: 29.46, daysLeft: 2.1, accountSituation: 'atencao', amountSpent: 14626 }),
+  conta('100000000000004', 'Academia Demonstração Unidade Centro e Região Metropolitana', { availableBalance: 410, avgDailySpend: 80, daysLeft: 5.1, accountSituation: 'parada', amountSpent: 9120 }),
+  conta('100000000000005', 'Imobiliária Amostra', { availableBalance: 299.4, avgDailySpend: 0, daysLeft: null, accountSituation: 'sem_uso', amountSpent: 5009 }),
+  conta('100000000000006', 'Conta sem permissão', { availableBalance: null, avgDailySpend: null, daysLeft: null, accountSituation: 'indisponivel', amountSpent: null }),
+]
 
 const total = M({
   spend: 312480, impressions: 8240000, clicks: 198500, reach: 5430000, purchases: 2854,
@@ -60,6 +71,8 @@ const campaigns = [
   // Campanha "vazando verba": gastando sem nenhum resultado → alerta crítico
   campaign('c6', '[TESTE] Público Frio · Criativo NOVO', 'OUTCOME_SALES',
     { spend: 22850, purchaseValue: 0, purchases: 0, roas: 0, impressions: 540000, clicks: 6100, ctr: 1.13, cpc: 3.74, cpm: 42.31, costPerPurchase: null, ticketAverage: null, results: 0, reach: 430000, frequency: 1.26 }),
+  { ...campaign('c7', '[VENDAS] Dia das Mães', 'OUTCOME_SALES', {}), status: 'PAUSED', effectiveStatus: 'PAUSED' },
+  { ...campaign('c8', '[LEADS] Campanha antiga', 'OUTCOME_LEADS', {}), status: 'PAUSED', effectiveStatus: 'PAUSED' },
 ]
 
 // 30 dias de série temporal subindo
@@ -79,6 +92,30 @@ const daily = Array.from({ length: 30 }, (_, i) => {
   }
 })
 
+const filho = (id: string, name: string, k: number, extra: object = {}) => ({
+  id, name, status: 'ACTIVE', effectiveStatus: 'ACTIVE', dailyBudget: 900 * k, lifetimeBudget: null, targeting: null,
+  insights: M({ spend: 98400 * k, purchaseValue: 684200 * k, purchases: Math.round(1012 * k), results: Math.round(1012 * k), roas: 6.95,
+    impressions: 2480000 * k, clicks: 64200 * k, reach: 1720000 * k, ctr: 2.59, cpc: 1.53, cpm: 39.68, costPerPurchase: 97.23, costPerResult: 97.23, frequency: 1.44 }),
+  ...extra,
+})
+const adsets = [
+  filho('s1', 'Interesses · 25 a 44 anos', 0.6, { campaignId: 'c1' }),
+  filho('s2', 'Semelhantes a compradores · 2%', 0.4, { campaignId: 'c1' }),
+]
+const arte = (cor: string, texto: string) => 'data:image/svg+xml,' + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500"><rect width="400" height="500" fill="${cor}"/><circle cx="200" cy="200" r="90" fill="#fff" opacity=".9"/><text x="200" y="390" font-family="sans-serif" font-size="34" font-weight="600" fill="#fff" text-anchor="middle">${texto}</text></svg>`)
+const criativo = (cor: string, texto: string) => ({ thumbnailUrl: arte(cor, texto), title: texto, body: 'Texto de exemplo do anúncio.', callToAction: 'SHOP_NOW' })
+const ads = [
+  filho('a1', 'Vídeo · Oferta em 15 segundos', 0.34, { adsetId: 's1', creative: criativo('#1D1CEB', 'Oferta da semana') }),
+  filho('a2', 'Imagem · Depoimento de cliente', 0.22, { adsetId: 's1', creative: criativo('#0B6E4F', 'Quem usa, conta') }),
+  filho('a3', 'Carrossel · Mais vendidos', 0.11, { adsetId: 's1', creative: criativo('#A6431A', 'Mais vendidos'), status: 'PAUSED', effectiveStatus: 'PAUSED' }),
+]
+const demografia: Record<string, [string, number][]> = {
+  age: [['25-34', 0.36], ['35-44', 0.28], ['18-24', 0.16], ['45-54', 0.12], ['55-64', 0.06], ['65+', 0.02]],
+  gender: [['female', 0.61], ['male', 0.37], ['unknown', 0.02]],
+  age_gender: [['25-34 · female', 0.24], ['35-44 · female', 0.18], ['25-34 · male', 0.12], ['35-44 · male', 0.1]],
+}
+
 const metaStatus = {
   connected: true,
   connection: {
@@ -97,17 +134,26 @@ function isPreviousPeriod(path: string): boolean {
 
 export function demoResponse(path: string, method = 'GET'): unknown {
   if (method !== 'GET') return { ok: true, success: true }
-  if (path.startsWith('/api/accounts')) return { data: [account] }
+  if (path.startsWith('/api/accounts')) return { data: accounts }
   if (path.includes('/api/auth/meta/status')) return metaStatus
   if (path.startsWith('/api/campaigns')) return { data: campaigns }
   if (path.startsWith('/api/insights/metrics')) return { data: isPreviousPeriod(path) ? prev : total }
   if (path.startsWith('/api/insights/daily')) return { data: daily }
+  if (path.startsWith('/api/insights/demographics')) {
+    const bd = new URLSearchParams(path.split('?')[1]).get('breakdown') ?? 'age'
+    return { data: (demografia[bd] ?? []).map(([key, k]) => ({ key, spend: 312480 * k, results: Math.round(2854 * k) })) }
+  }
   if (path.startsWith('/api/insights/compare')) return { data: { current: total, previous: prev } }
-  if (path.startsWith('/api/meta/ad-accounts')) return { data: [account] }
+  if (path.startsWith('/api/meta/ad-accounts')) return { data: accounts }
   if (path.startsWith('/api/business-managers')) return []
   if (path.startsWith('/api/reports')) return { data: [] }
   if (path.startsWith('/api/instagram')) return []
-  if (path.startsWith('/api/adsets')) return { data: [] }
-  if (path.startsWith('/api/ads')) return { data: [] }
+  if (path.startsWith('/api/adsets')) return { data: adsets }
+  if (path.startsWith('/api/ad-preview')) {
+    const ad = ads.find((a) => path.includes(`adId=${a.id}`)) as unknown as { id: string; creative: { thumbnailUrl: string } }
+    const video = ad.id === 'a1'
+    return { data: { tipo: video ? 'video' : 'imagem', videoUrl: video ? videoExemplo : null, imageUrl: ad.creative.thumbnailUrl, previaUrl: null } }
+  }
+  if (path.startsWith('/api/ads')) return { data: ads }
   return { data: [] }
 }

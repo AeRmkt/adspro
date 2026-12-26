@@ -10,9 +10,9 @@ import { fmtBRL, fmtNumber } from '../../lib/format'
 
 type Eff = 'good' | 'avg' | 'bad' | 'none'
 const EFF: Record<Eff, { dot: string; label: string; text: string }> = {
-  good: { dot: 'bg-emerald-500', label: 'Eficiente', text: 'text-emerald-500' },
+  good: { dot: 'bg-success', label: 'Eficiente', text: 'text-success' },
   avg: { dot: 'bg-sky-500', label: 'Na média', text: 'text-sky-500' },
-  bad: { dot: 'bg-red-500', label: 'Caro', text: 'text-red-500' },
+  bad: { dot: 'bg-destructive', label: 'Caro', text: 'text-destructive' },
   none: { dot: 'bg-muted-foreground/50', label: 'Sem resultado', text: 'text-muted-foreground' },
 }
 
@@ -77,7 +77,7 @@ export function EfficiencyRanking() {
                   </div>
                   {/* barra de gasto */}
                   <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-background/60">
-                    <div className={cn('h-full rounded-full', r.eff === 'bad' ? 'bg-red-500/70' : r.eff === 'good' ? 'bg-emerald-500/70' : 'bg-primary/60')} style={{ width: `${r.pct}%` }} />
+                    <div className={cn('h-full rounded-full', r.eff === 'bad' ? 'bg-destructive/70' : r.eff === 'good' ? 'bg-success/70' : 'bg-primary/60')} style={{ width: `${r.pct}%` }} />
                   </div>
                 </motion.div>
               )

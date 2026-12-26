@@ -1,57 +1,55 @@
 import { useState, useEffect } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { motion, useReducedMotion } from 'framer-motion'
 import {
-  LayoutDashboard, Megaphone, Layers, Image, FileText,
-  Settings, ChevronDown, ChevronRight, MessageCircle, LogOut,
-  ExternalLink, TrendingUp, Database, Palette, Clock, Link2,
-  Instagram, Building2, Sun, Moon, Wallet, X, CreditCard,
+  LayoutDashboard, Megaphone, Layers, Image, FileText, Settings, ChevronDown, MessageCircle, LogOut,
+  TrendingUp, Database, Palette, Clock, Link2, Instagram, Building2, Sun, Moon, Wallet, X, CreditCard,
+  PenLine, PanelLeftClose, PanelLeftOpen, type LucideIcon,
 } from 'lucide-react'
 import { cn } from '../lib/utils'
+import { pedeAtencao } from '../lib/saldo'
 import { useTheme } from '../lib/theme'
+import { useAdAccounts } from '../hooks/useAdAccounts'
 import { useDashboardStore } from '../store/dashboardStore'
 import { signOut } from '../services/auth'
-import { Button } from './ui/Button'
 import { LogoMark } from './ui/Logo'
 
-interface NavItem {
-  label: string
-  href?: string
-  icon: React.ReactNode
-  badge?: string
-  disabled?: boolean
-  children?: NavItem[]
-}
+interface NavItem { label: string; href: string; icon: LucideIcon }
 
-const navSections: { title: string; items: NavItem[] }[] = [
+const SECTIONS: { title: string; items: NavItem[] }[] = [
   {
-    title: 'Campanhas',
+    title: 'Desempenho',
     items: [
-      { label: 'Meta Ads', href: '/', icon: <LayoutDashboard className="h-4 w-4" /> },
-      { label: 'Google Ads', icon: <TrendingUp className="h-4 w-4" />, disabled: true },
-      { label: 'Compilado', icon: <Database className="h-4 w-4" />, disabled: true },
-      { label: 'Instagram', href: '/instagram', icon: <Instagram className="h-4 w-4" />, badge: 'NOVO' },
+      { label: 'Visão geral', href: '/', icon: LayoutDashboard },
+      { label: 'Campanhas', href: '/campanhas', icon: Megaphone },
+      { label: 'Conjuntos', href: '/conjuntos', icon: Layers },
+      { label: 'Anúncios', href: '/anuncios', icon: Image },
+      { label: 'Instagram', href: '/instagram', icon: Instagram },
+      { label: 'Relatórios', href: '/relatorios', icon: FileText },
     ],
   },
   {
-    title: 'Ferramentas de IA',
+    title: 'Contas',
     items: [
-      { label: 'Análise de Copy', href: '/ia/copy', icon: <Megaphone className="h-4 w-4" />, badge: 'IA' },
-      { label: 'Otimizador de Criativos', href: '/ia/criativos', icon: <Palette className="h-4 w-4" />, badge: 'IA' },
-      { label: 'Previsão de Gasto', href: '/ia/previsao', icon: <Clock className="h-4 w-4" />, badge: 'IA' },
+      { label: 'Saldo', href: '/saldo', icon: Wallet },
+      { label: 'Contas de anúncio', href: '/contas', icon: CreditCard },
+      { label: 'Gerenciadores', href: '/gerenciadores', icon: Building2 },
     ],
   },
   {
-    title: 'Ferramentas',
+    title: 'Inteligência artificial',
     items: [
-      { label: 'Conjuntos', href: '/conjuntos', icon: <Layers className="h-4 w-4" /> },
-      { label: 'Anúncios', href: '/anuncios', icon: <Image className="h-4 w-4" /> },
-      { label: 'Relatórios', href: '/relatorios', icon: <FileText className="h-4 w-4" /> },
-      { label: 'Saldo', href: '/saldo', icon: <Wallet className="h-4 w-4" /> },
-      { label: 'Contas de Anúncio', href: '/contas', icon: <CreditCard className="h-4 w-4" /> },
-      { label: 'Gerenciadores', href: '/gerenciadores', icon: <Building2 className="h-4 w-4" /> },
-      { label: 'Rastreamento de Leads', icon: <Link2 className="h-4 w-4" />, disabled: true },
+      { label: 'Análise de copy', href: '/ia/copy', icon: PenLine },
+      { label: 'Otimizador de criativos', href: '/ia/criativos', icon: Palette },
+      { label: 'Previsão de gasto', href: '/ia/previsao', icon: Clock },
     ],
   },
+]
+
+const EM_BREVE: { label: string; icon: LucideIcon }[] = [
+  { label: 'Google Ads', icon: TrendingUp },
+  { label: 'Compilado', icon: Database },
+  { label: 'Rastreamento de leads', icon: Link2 },
 ]
 
 interface AppSidebarProps {
@@ -62,8 +60,11 @@ interface AppSidebarProps {
 export function AppSidebar({ mobileOpen = false, onClose }: AppSidebarProps) {
   const { sidebarCollapsed, toggleSidebar } = useDashboardStore()
   const { theme, toggle: toggleTheme } = useTheme()
-  const [expandedSections, setExpandedSections] = useState<string[]>(['Campanhas', 'Ferramentas de IA', 'Ferramentas'])
+  const { data: accounts } = useAdAccounts()
+  const [emBreve, setEmBreve] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
+  const reduce = useReducedMotion()
+  const { pathname } = useLocation()
   const navigate = useNavigate()
 
   // No mobile a sidebar é um drawer (sempre expandida); o colapso é só no desktop.
@@ -77,186 +78,117 @@ export function AppSidebar({ mobileOpen = false, onClose }: AppSidebarProps) {
 
   const collapsed = isMobile ? false : sidebarCollapsed
   const closeOnMobile = () => { if (isMobile) onClose?.() }
-
-  const toggleSection = (title: string) => {
-    setExpandedSections((prev) =>
-      prev.includes(title) ? prev.filter((s) => s !== title) : [...prev, title]
-    )
-  }
+  const alertas = (accounts ?? []).filter(pedeAtencao).length
 
   const handleLogout = async () => {
     await signOut()
     navigate('/login')
   }
 
+  const link = ({ label, href, icon: Icon }: NavItem) => {
+    const ativo = href === '/' ? pathname === '/' : pathname.startsWith(href)
+    const aviso = href === '/saldo' && alertas > 0
+    return (
+      <NavLink
+        key={href}
+        to={href}
+        onClick={closeOnMobile}
+        title={collapsed ? label : undefined}
+        aria-label={aviso ? `${label}, ${alertas} pedem atenção` : label}
+        className={cn(
+          'relative flex h-9 items-center gap-3 rounded-lg px-2.5 text-sm transition-colors',
+          ativo ? 'font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
+          collapsed && 'justify-center px-0'
+        )}
+      >
+        {ativo && (
+          <motion.span
+            layoutId="menu-ativo"
+            transition={reduce ? { duration: 0 } : { type: 'spring', bounce: 0.1, duration: 0.35 }}
+            className="absolute inset-0 rounded-lg border border-border bg-card shadow-sm"
+          />
+        )}
+        <Icon className={cn('relative h-4 w-4 flex-shrink-0', ativo && 'text-primary')} />
+        {!collapsed && <span className="relative flex-1 truncate">{label}</span>}
+        {aviso && (collapsed
+          ? <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-destructive" />
+          : <span className="relative flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive/15 px-1.5 text-[11px] font-semibold tabular-nums text-destructive">{alertas}</span>
+        )}
+      </NavLink>
+    )
+  }
+
+  const acao = 'flex h-9 flex-1 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground'
+
   return (
     <aside
       className={cn(
-        'fixed inset-y-0 left-0 z-50 flex flex-col h-screen bg-card border-r border-border/40 transition-all duration-300',
+        'fixed inset-y-0 left-0 z-50 flex h-dvh flex-col border-r border-border bg-sidebar transition-[width,transform] duration-200 ease-out',
         'lg:static lg:z-auto lg:flex-shrink-0 lg:translate-x-0',
-        collapsed ? 'w-16' : 'w-64',
+        collapsed ? 'w-16' : 'w-60',
         mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
       )}
     >
-      {/* Logo */}
-      <div className="flex items-center gap-2.5 p-4 border-b border-border/40">
-        <LogoMark className="h-8 w-8 flex-shrink-0" />
+      <div className={cn('flex h-16 flex-shrink-0 items-center gap-2 px-4', collapsed && 'justify-center px-0')}>
         {!collapsed && (
-          <span className="font-semibold text-lg tracking-[-0.02em]">Ads Pro</span>
+          <>
+            <LogoMark className="h-8 w-8 flex-shrink-0" />
+            <span className="flex-1 text-[17px] font-semibold tracking-[-0.02em]">Ads Pro</span>
+          </>
         )}
-        {isMobile ? (
-          <Button variant="ghost" size="icon" className="ml-auto h-7 w-7" onClick={onClose} title="Fechar menu">
-            <X className="h-4 w-4" />
-          </Button>
-        ) : (
-          <Button
-            variant="ghost"
-            size="icon"
-            className={cn('ml-auto h-7 w-7', collapsed && 'mx-auto ml-0')}
-            onClick={toggleSidebar}
-          >
-            <ChevronRight className={cn('h-4 w-4 transition-transform', !collapsed && 'rotate-180')} />
-          </Button>
-        )}
+        <button
+          type="button"
+          onClick={isMobile ? onClose : toggleSidebar}
+          aria-label={isMobile ? 'Fechar menu' : collapsed ? 'Expandir menu' : 'Recolher menu'}
+          className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        >
+          {isMobile ? <X className="h-4 w-4" /> : collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+        </button>
       </div>
 
-      {/* Nav */}
-      <nav className="flex-1 overflow-y-auto p-2 space-y-1">
-        {navSections.map((section) => {
-          const isExpanded = expandedSections.includes(section.title)
-          return (
-            <div key={section.title}>
-              {!collapsed && (
-                <button
-                  onClick={() => toggleSection(section.title)}
-                  className="flex items-center justify-between w-full px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors"
-                >
-                  {section.title}
-                  <ChevronDown className={cn('h-3 w-3 transition-transform', isExpanded && 'rotate-180')} />
-                </button>
-              )}
-              {(isExpanded || collapsed) && (
-                <div className="space-y-0.5 mt-1">
-                  {section.items.map((item) => {
-                    if (item.href) {
-                      return (
-                        <NavLink
-                          key={item.label}
-                          to={item.href}
-                          end={item.href === '/'}
-                          className={({ isActive }) =>
-                            cn(
-                              'flex items-center gap-3 px-2 py-2 rounded-md text-sm transition-colors',
-                              isActive
-                                ? 'bg-primary/10 text-primary'
-                                : 'text-muted-foreground hover:text-foreground hover:bg-accent',
-                              collapsed && 'justify-center'
-                            )
-                          }
-                          onClick={closeOnMobile}
-                          title={collapsed ? item.label : undefined}
-                        >
-                          {item.icon}
-                          {!collapsed && (
-                            <>
-                              <span className="flex-1">{item.label}</span>
-                              {item.badge && (
-                                <span className="text-[10px] font-bold bg-primary/20 text-primary px-1.5 py-0.5 rounded-full">
-                                  {item.badge}
-                                </span>
-                              )}
-                            </>
-                          )}
-                        </NavLink>
-                      )
-                    }
-                    return (
-                      <div
-                        key={item.label}
-                        className={cn(
-                          'flex items-center gap-3 px-2 py-2 rounded-md text-sm text-muted-foreground/50 cursor-not-allowed',
-                          collapsed && 'justify-center'
-                        )}
-                        title={collapsed ? `${item.label} (Em breve)` : undefined}
-                      >
-                        {item.icon}
-                        {!collapsed && (
-                          <>
-                            <span className="flex-1">{item.label}</span>
-                            <span className="text-[10px] text-muted-foreground/50">Em breve</span>
-                          </>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
-          )
-        })}
+      <nav aria-label="Principal" className="flex-1 space-y-5 overflow-y-auto px-3 py-2">
+        {SECTIONS.map((s) => (
+          <div key={s.title}>
+            {!collapsed && <p className="mb-1 px-2.5 text-xs font-medium text-muted-foreground">{s.title}</p>}
+            <div className="space-y-0.5">{s.items.map(link)}</div>
+          </div>
+        ))}
 
-        {/* Configurações */}
-        <div className="pt-2 border-t border-border/40">
-          <NavLink
-            to="/configuracoes"
-            onClick={closeOnMobile}
-            className={({ isActive }) =>
-              cn(
-                'flex items-center gap-3 px-2 py-2 rounded-md text-sm transition-colors',
-                isActive ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground hover:bg-accent',
-                collapsed && 'justify-center'
-              )
-            }
-            title={collapsed ? 'Configurações' : undefined}
-          >
-            <Settings className="h-4 w-4" />
-            {!collapsed && <span>Configurações</span>}
-          </NavLink>
-        </div>
+        {!collapsed && (
+          <div>
+            <button
+              type="button"
+              aria-expanded={emBreve}
+              onClick={() => setEmBreve((v) => !v)}
+              className="flex w-full items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Em breve
+              <ChevronDown className={cn('h-3 w-3 transition-transform', emBreve && 'rotate-180')} />
+            </button>
+            {emBreve && EM_BREVE.map(({ label, icon: Icon }) => (
+              <p key={label} className="flex h-9 items-center gap-3 px-2.5 text-sm text-muted-foreground">
+                <Icon className="h-4 w-4" /> {label}
+              </p>
+            ))}
+          </div>
+        )}
       </nav>
 
-      {/* Footer */}
-      <div className="p-2 border-t border-border/40 space-y-1">
-        <button
-          onClick={toggleTheme}
-          className={cn(
-            'flex items-center gap-3 px-2 py-2 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-accent transition-colors w-full',
-            collapsed && 'justify-center'
-          )}
-          title={collapsed ? 'Alternar tema' : undefined}
-        >
-          {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          {!collapsed && <span className="flex-1 text-left">{theme === 'dark' ? 'Tema claro' : 'Tema escuro'}</span>}
-        </button>
-        <a
-          href="https://wa.me/5511999999999"
-          target="_blank"
-          rel="noopener noreferrer"
-          className={cn(
-            'flex items-center gap-3 px-2 py-2 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-accent transition-colors',
-            collapsed && 'justify-center'
-          )}
-          title={collapsed ? 'WhatsApp Suporte' : undefined}
-        >
-          <MessageCircle className="h-4 w-4" />
-          {!collapsed && (
-            <>
-              <span className="flex-1">Suporte WhatsApp</span>
-              <ExternalLink className="h-3 w-3 opacity-50" />
-            </>
-          )}
-        </a>
-        <button
-          onClick={handleLogout}
-          className={cn(
-            'flex items-center gap-3 px-2 py-2 rounded-md text-sm text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors w-full',
-            collapsed && 'justify-center'
-          )}
-          title={collapsed ? 'Sair' : undefined}
-        >
-          <LogOut className="h-4 w-4" />
-          {!collapsed && <span>Sair</span>}
-        </button>
+      <div className="space-y-1 border-t border-border p-3">
+        {link({ label: 'Configurações', href: '/configuracoes', icon: Settings })}
+        <div className={cn('flex gap-1', collapsed && 'flex-col')}>
+          <button type="button" onClick={toggleTheme} className={cn(acao, collapsed && 'flex-none')}
+            title={theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'} aria-label={theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}>
+            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+          <a href="https://wa.me/5511999999999" target="_blank" rel="noopener noreferrer" className={cn(acao, collapsed && 'flex-none')}
+            title="Suporte no WhatsApp" aria-label="Suporte no WhatsApp">
+            <MessageCircle className="h-4 w-4" />
+          </a>
+          <button type="button" onClick={handleLogout} className={cn(acao, 'hover:text-destructive', collapsed && 'flex-none')} title="Sair" aria-label="Sair">
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
       </div>
     </aside>
   )
